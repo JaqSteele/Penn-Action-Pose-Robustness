@@ -1,0 +1,4 @@
+stratum,videos,C1_accuracy,C2_accuracy,C3_accuracy,seed_video_pairs_C1_wrong_C2_right,seed_video_pairs_C1_right_C2_wrong
+far_invisible_share==0,874,0.96415,0.951945,0.976735,42,74
+0<far_invisible_share<0.05,99,0.942761,0.939394,0.939394,11,12
+far_invisible_share>=0.05,95,0.610526,0.912281,0.961404,92,6

@@ -1,0 +1,108 @@
+{
+  "note": "Exploratory, post-hoc and descriptive (protocol v0.16, Sections 5.4, 10.6). No model was retrained or re-evaluated; predictions are the saved Batch E and Stage A outputs.",
+  "gt_composition": [
+    {
+      "split": "test",
+      "videos": 1068,
+      "joint_observations": 915576,
+      "visible_share": 0.7653892194640314,
+      "invisible_retained_share": 0.14888004928045295,
+      "placeholder_partly_share": 0.0003385846723811022,
+      "placeholder_partner_share": 0.04444524539743287,
+      "placeholder_centre_share": 0.04094690118570168,
+      "tracks_partly": 11,
+      "tracks_partner_copied": 518,
+      "tracks_centre_fallback": 518,
+      "visible_placeholder_observations": 0,
+      "videos_with_centre_fallback": 161,
+      "videos_with_any_placeholder_repair": 314
+    },
+    {
+      "split": "validation",
+      "videos": 188,
+      "joint_observations": 165000,
+      "visible_share": 0.7518242424242424,
+      "invisible_retained_share": 0.17387272727272726,
+      "placeholder_partly_share": 0.0018181818181818182,
+      "placeholder_partner_share": 0.03972121212121212,
+      "placeholder_centre_share": 0.03276363636363636,
+      "tracks_partly": 1,
+      "tracks_partner_copied": 88,
+      "tracks_centre_fallback": 80,
+      "visible_placeholder_observations": 0,
+      "videos_with_centre_fallback": 22,
+      "videos_with_any_placeholder_repair": 46
+    }
+  ],
+  "macro_f1_mean_over_seeds": {
+    "test": {
+      "C1": 0.9253625023631401,
+      "C2": 0.9449475282394731,
+      "C3": 0.9713734980336571
+    },
+    "validation": {
+      "C1": 0.9686609799996898,
+      "C2": 0.9478523062652792,
+      "C3": 0.9915728715728717
+    }
+  },
+  "unscored_test_videos_no_eligible_joint": 0,
+  "pose_error_overall": [
+    {
+      "split": "test",
+      "joint": "all",
+      "eligible": 700772,
+      "invalid": 3,
+      "invalid_rate": 4.28099296204757e-06,
+      "n_valid_error": 700769,
+      "mean_sv": 0.02883877749799196,
+      "median_sv": 0.019734050960112767,
+      "p25_sv": 0.01150797564631857,
+      "p75_sv": 0.03232094908732341,
+      "p90_sv": 0.05080713503604789,
+      "median_px": 4.4658307608516665,
+      "pck_0.05": 0.8964442072457233,
+      "pck_0.10": 0.9749561911720217,
+      "auc_0_0.20": 0.865134309019196,
+      "unscorable_frames": 91,
+      "total_frames": 76298
+    },
+    {
+      "split": "validation",
+      "joint": "all",
+      "eligible": 124051,
+      "invalid": 0,
+      "invalid_rate": 0.0,
+      "n_valid_error": 124051,
+      "mean_sv": 0.03111928446624932,
+      "median_sv": 0.020287373436419037,
+      "p25_sv": 0.011958314678974877,
+      "p75_sv": 0.03335046865090683,
+      "p90_sv": 0.05173714005911705,
+      "median_px": 4.432100476433802,
+      "pck_0.05": 0.8913350154371992,
+      "pck_0.10": 0.9697543752166448,
+      "auc_0_0.20": 0.8590777180353243,
+      "unscorable_frames": 7,
+      "total_frames": 13750
+    }
+  ],
+  "outputs": [
+    "posthoc_c1_c2_by_gt_stratum.csv",
+    "posthoc_gt_composition_by_action_test.csv",
+    "posthoc_gt_composition_by_action_test.png",
+    "posthoc_gt_composition_by_joint_test.csv",
+    "posthoc_gt_composition_by_split.csv",
+    "posthoc_h6_exploratory_test.csv",
+    "posthoc_input_discrepancy_by_gt_category.csv",
+    "posthoc_left_right_test.csv",
+    "posthoc_pck_curve.csv",
+    "posthoc_pck_curve.png",
+    "posthoc_per_class_c1_minus_c2.png",
+    "posthoc_per_class_f1.csv",
+    "posthoc_per_joint_error_test.png",
+    "posthoc_pose_error_by_action_test.csv",
+    "posthoc_pose_error_per_joint.csv",
+    "posthoc_quality_vs_accuracy_test.csv"
+  ]
+}

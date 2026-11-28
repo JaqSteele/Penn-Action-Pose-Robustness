@@ -1,0 +1,13 @@
+split,stratum,videos,C1_accuracy,C2_accuracy,C3_accuracy,C1_minus_C2_accuracy,seed_video_pairs_C1_right_C2_wrong,seed_video_pairs_C1_wrong_C2_right,share_of_all_C1_wrong_C2_right
+test,all,1068,0.930712,0.947253,0.97191,-0.0165418,92,145,1
+test,has_centre_fallback_track,161,0.902692,0.84472,0.939959,0.057971,58,30,0.206897
+test,has_partner_copy_track_no_centre,153,0.949891,0.949891,0.980392,7.25636e-19,12,12,0.0827586
+test,no_placeholder_repair,754,0.932803,0.968612,0.977011,-0.035809,22,103,0.710345
+test,invisible_retained_share>=0.25,240,0.836111,0.943056,0.965278,-0.106944,13,90,0.62069
+test,invisible_retained_share<0.25,828,0.958132,0.94847,0.973833,0.00966184,79,55,0.37931
+validation,all,188,0.973404,0.966312,0.994681,0.0070922,18,14,1
+validation,has_centre_fallback_track,22,1,0.848485,1,0.151515,10,0,0
+validation,has_partner_copy_track_no_centre,23,0.985507,0.971014,1,0.0144928,1,0,0
+validation,no_placeholder_repair,142,0.967136,0.983568,0.992958,-0.0164319,7,14,1
+validation,invisible_retained_share>=0.25,48,0.923611,0.972222,1,-0.0486111,4,11,0.785714
+validation,invisible_retained_share<0.25,140,0.990476,0.964286,0.992857,0.0261905,14,3,0.214286

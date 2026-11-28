@@ -1,6 +1,6 @@
 # Recognition pipeline: recogniser inputs (Batch D1)
 
-This document covers Batch D1: building the Release 1.0 recogniser inputs for the **training partition** from ground-truth poses and RTMPose-M estimates. The protocol (`docs/RESEARCH_PROTOCOL.md`, v0.13) is authoritative; if this document and the protocol disagree, the protocol wins.
+This document covers Batch D1: building the Release 1.0 recogniser inputs for the **training partition** from ground-truth poses and RTMPose-M estimates. The protocol (`docs/RESEARCH_PROTOCOL.md`, now v0.16; D1 was built under v0.13) is authoritative; if this document and the protocol disagree, the protocol wins.
 
 **Scope.** D1 covers preprocessing and dataset construction only: no model, no training, no model selection and no metrics. It does not access the test partition.
 
@@ -89,10 +89,7 @@ Verification checks:
 
 # Recogniser and experiment infrastructure (Batch D2)
 
-Batch D2 implements the Release 1.0 recogniser, training, metrics, selection, bootstrap and experiment management (protocol v0.14, Sections 9.5, 9.5.8 and 10.7; D-36 to D-45). **Nothing in D2 has been run on Penn Action data:**
-- the device qualification has not been run;
-- Stage A and Stage B have not been run;
-- no validation or test metric has been computed.
+Batch D2 implements the Release 1.0 recogniser, training, metrics, selection, bootstrap and experiment management (protocol v0.14, Sections 9.5, 9.5.8 and 10.7; D-36 to D-45). **Status (Release 1.0 complete):** the device qualification, Stage A (C1, selection, C2, C3) and Stage B have been run and recorded in `configs/recognition/`, and the single frozen final evaluation has been run (`configs/recognition/release1-final-evaluation.json`; results in `docs/RESULTS.md`).
 
 ## Modules
 

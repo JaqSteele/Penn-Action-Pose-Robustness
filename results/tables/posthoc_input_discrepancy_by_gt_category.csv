@@ -1,0 +1,11 @@
+split,gt_category,joint_frames,share,median_discrepancy_sv,p75_discrepancy_sv,p90_discrepancy_sv
+test,visible,700772,0.765389,0.0197342,0.032321,0.0508081
+test,invisible_retained,136311,0.14888,0.0841981,0.224214,0.931132
+test,placeholder_partly,310,0.000338585,0.219683,0.232777,0.245008
+test,placeholder_partner,40693,0.0444452,0.0760096,0.144836,0.24347
+test,placeholder_centre,37490,0.0409469,0.33338,0.472947,0.581062
+validation,visible,124051,0.751824,0.0202874,0.0333505,0.0517371
+validation,invisible_retained,28689,0.173873,0.0764328,0.156568,0.34638
+validation,placeholder_partly,300,0.00181818,0.0630911,0.0710724,0.0808481
+validation,placeholder_partner,6554,0.0397212,0.0840726,0.143466,0.266346
+validation,placeholder_centre,5406,0.0327636,0.389329,0.497041,0.591194

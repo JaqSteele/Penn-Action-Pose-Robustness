@@ -1,6 +1,6 @@
 # Frame extraction, verification and RTMPose inference
 
-This document covers Batch C: frame extraction, the D-01 frame checks, and the RTMPose-M inference pipeline. The protocol (`docs/RESEARCH_PROTOCOL.md`, v0.12) is authoritative.
+This document covers Batch C: frame extraction, the D-01 frame checks, and the RTMPose-M inference pipeline. The protocol (`docs/RESEARCH_PROTOCOL.md`, now v0.16; Batch C was written under v0.12) is authoritative.
 
 **Status:**
 - training-partition frames are extracted and verified;

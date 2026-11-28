@@ -1,6 +1,6 @@
 # Implementation notes
 
-This document explains how the code implements the research protocol (`docs/RESEARCH_PROTOCOL.md`, v0.11). The protocol is authoritative: if the two ever disagree, the protocol wins and the code must be fixed.
+This document explains how the code implements the research protocol (`docs/RESEARCH_PROTOCOL.md`, now v0.16; this document was written under v0.11). The protocol is authoritative: if the two ever disagree, the protocol wins and the code must be fixed.
 
 **Status:**
 - **Batch B:** foundations.

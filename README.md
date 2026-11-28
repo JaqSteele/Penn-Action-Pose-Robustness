@@ -1,63 +1,98 @@
 # Penn Action: Pose Estimation Robustness in Human Action Recognition
 
+A controlled empirical study of how pose-estimation error affects downstream skeleton-based human action recognition, using the Penn Action dataset and RTMPose-M. It proposes no new architecture.
+
+**Status: Release 1.0 complete.** The pre-registered protocol (v0.16) was followed through model selection, final training, a single frozen held-out evaluation, and exploratory post-hoc analyses. The full write-up is [`docs/RESULTS.md`](docs/RESULTS.md).
+
 ## Research question
 
 How does pose-estimation error affect the performance of downstream human action recognition models?
 
-## Project overview
+## Design (Release 1.0)
 
-This project investigates how errors in estimated human pose keypoints propagate into human action recognition.
+| Condition | Training poses | Test poses |
+|---|---|---|
+| C1 | ground truth | ground truth |
+| C2 | ground truth | estimated (RTMPose-M) |
+| C3 | estimated | estimated |
 
-Using the Penn Action dataset, the planned experiments compare action recognition performance using ground-truth poses, estimated poses, and controlled pose corruption.
+C4 and C5 (controlled corruption) are deferred to a later release.
 
-The aim is to conduct a controlled empirical study rather than propose a new pose-estimation or action-recognition architecture.
+- **Data:** Penn Action, 15 actions and 2,326 videos, using the official 1,258/1,068 train/test split. A class-stratified 15% validation subset of the training partition is used for model selection.
+- **Poses:** 12 primary joints. Ground truth uses left/right correction and placeholder repair. Estimates come from RTMPose-M (MMPose 1.3.2, fixed configuration and checkpoint) with one ground-truth box per frame. Both are normalised per video and resampled to 64 frames.
+- **Recogniser:** a small temporal CNN. Hyperparameters and epoch count were selected once on C1 validation data and frozen for every condition. The final models use seeds 0, 1 and 2.
+- **Evaluation:** macro-F1 (primary) and accuracy, with a paired, class-stratified video-level bootstrap (B = 10,000, seed 20261128). Intervals are 95%, plus Bonferroni-adjusted 97.5% for the two planned comparisons.
+- **Integrity:** the test partition stayed untouched until the code, the statistical conventions, the test inputs and the final models were committed and bound in a freeze record. The final evaluation ran once.
 
-## Planned methodology
+The protocol, with every decision and its rationale, is [`docs/RESEARCH_PROTOCOL.md`](docs/RESEARCH_PROTOCOL.md).
 
-The experimental design includes five conditions:
+## Main findings
 
-- C1: Ground-truth poses for training and testing.
-- C2: Ground-truth poses for training and estimated poses for testing.
-- C3: Estimated poses for training and testing.
-- C4: Ground-truth poses for training and artificially corrupted testing poses.
-- C5: Ground-truth poses with corruption augmentation for training, and estimated poses for testing.
+The confirmatory results come from the held-out test set (1,068 videos), with macro-F1 averaged over 3 seeds:
 
-Planned evaluation includes accuracy, macro-F1, confidence intervals, and analysis of errors across classes and keypoints.
+| | C1 | C2 | C3 |
+|---|---|---|---|
+| Macro-F1 (95% CI) | 0.9254 [0.9105, 0.9399] | 0.9449 [0.9330, 0.9560] | 0.9714 [0.9623, 0.9797] |
+| Accuracy | 0.9307 | 0.9473 | 0.9719 |
 
-## Dataset
+- **H2 (C3 vs C2): supported.** Training on estimated poses improved recognition on estimated test poses: macro-F1 difference **+0.0264**, 95% CI [0.0170, 0.0364], positive for every seed.
+- **H1 (C1 vs C2): not supported, with a reversed result.** Ground-truth-trained models scored *lower* on ground-truth than on estimated test poses: **−0.0196**, 95% CI [−0.0343, −0.0051].
+- **Exploratory (post hoc):** the reversal concentrates in 95 test videos with many invisible-joint annotations that lie far from the estimated poses. There, C1 accuracy is 0.611 against C2's 0.912. This points to properties of the annotations at invisible joints, not to estimated poses being more accurate; correctness at invisible joints cannot be measured.
+- **Pose error (descriptive):** RTMPose-M on the test set gives PCK@0.05 = 0.896 and PCK@0.10 = 0.975 (thresholds as fractions of the per-video box diagonal), with 3 invalid estimates among 700,772 eligible joint instances. Hips have the largest error, possibly partly due to differences in landmark definition.
+- **H6 (exploratory):** error is not uniform across joints (descriptively supported). An association between particular joint errors and class-level recognition changes is inconclusive.
 
-Penn Action: https://dreamdragon.github.io/PennAction
+All limitations (single dataset and estimator, oracle boxes, three seeds, annotation uncertainty, post-hoc analyses, small validation subset) are discussed in [`docs/RESULTS.md`](docs/RESULTS.md).
 
-The dataset is intended for research use. Dataset files and derived annotations will not be redistributed through this repository.
+## What is and is not in this repository
 
-## Project status
+**Published here (aggregate and code only):**
+- source code, tests, configuration, and the protocol;
+- committed records holding hashes, settings and aggregate metrics (`configs/`);
+- the official test-membership list of public Penn Action video numbers (`configs/inputs/release1-test-membership.json`);
+- aggregate tables and figures (`results/`).
 
-**Setup in progress.**
+**Not distributed (kept locally, outside Git):**
+- the Penn Action dataset (videos, frames, annotations);
+- RTMPose outputs and the derived pose inputs;
+- model weights and the RTMPose checkpoint;
+- per-video predictions and per-video analysis tables.
 
-The Python environment, GPU-enabled PyTorch installation, project directory structure, and Git repository have been established. Data preparation, pose estimation, and experiments have not yet been completed.
+None of these can be obtained from this repository.
 
-| Component | Status |
-|---|---|
-| Research protocol | Draft v0.3 ([`docs/RESEARCH_PROTOCOL.md`](docs/RESEARCH_PROTOCOL.md)) |
-| Pose estimator (RTMPose-M) | Separate environment installed and smoke-tested. These tests verify software functionality only, **not** accuracy on Penn Action. See [`docs/POSE_ESTIMATION_SETUP.md`](docs/POSE_ESTIMATION_SETUP.md). |
-| Estimator settings | Recorded in [`configs/pose/rtmpose_m.yaml`](configs/pose/rtmpose_m.yaml); not yet formally frozen |
-| 17-to-12 joint mapping, pose extraction, experiments | Not started |
+See [`docs/PUBLICATION.md`](docs/PUBLICATION.md) for dataset terms, third-party licences and the figures policy.
 
-## Reproducibility
+**Licence:** this repository's original code and documentation are released under the [MIT License](LICENSE). The licence does not cover the Penn Action dataset, the RTMPose checkpoint, MMPose or other third-party code, or any data derived from them.
 
-The main research environment's Python dependencies are recorded in `requirements.txt`, and its environment and hardware information in `environment-info.txt`.
+## Reproducing the study
 
-The RTMPose pose estimator runs in a separate, pinned environment, because the official MMPose software is incompatible with the main environment's PyTorch and NumPy versions. Its lock file and setup notes are in [`environments/rtmpose/`](environments/rtmpose/README.md).
+You need the Penn Action dataset (download from the [official page](https://dreamdragon.github.io/PennAction/)) placed under `C:\datasets\penn-action\`, and the RTMPose checkpoint identified by URL and SHA-256 in [`configs/pose/rtmpose_m.yaml`](configs/pose/rtmpose_m.yaml). Every step checks its inputs against committed hashes and refuses to overwrite outputs.
+
+| Stage | Documentation | Main commands |
+|---|---|---|
+| Frames, frame checks, training-set RTMPose inference | [`docs/INFERENCE.md`](docs/INFERENCE.md) | `scripts/extract_frames.py`, `scripts/verify_frames.py`, `scripts/run_rtmpose.py` |
+| Recogniser inputs (training) | [`docs/RECOGNITION.md`](docs/RECOGNITION.md) | `scripts/build_inputs.py` (and `--verify`) |
+| Device qualification, Stage A, selection, Stage B | [`docs/RECOGNITION.md`](docs/RECOGNITION.md) | `scripts/run_release1.py <step> --confirm` |
+| Test inputs (D-01) | [`docs/RECOGNITION.md`](docs/RECOGNITION.md) | `scripts/d01_test_inputs.py`, `scripts/run_rtmpose_test.py` (`--allow-test`) |
+| Freeze record and final evaluation | [`docs/RECOGNITION.md`](docs/RECOGNITION.md) | `scripts/evaluate_test.py freeze-record`, `evaluate --allow-test` |
+| Post-hoc analyses | [`docs/RESULTS.md`](docs/RESULTS.md) | `analysis/release1_posthoc.py`, `analysis/release1_posthoc_invisible.py` (`--allow-test`) |
+
+Tests: `.venv\Scripts\python.exe -B -m unittest discover -s tests`. Tests that need the local dataset are skipped if it is absent.
+
+**Environment:**
+- **Main:** Python 3.11.9, PyTorch 2.15.0+cu134, CUDA 13.4 (`requirements.txt`, `environment-info.txt`).
+- **RTMPose:** a separate pinned environment (MMPose 1.3.2, torch 2.1.2), described in [`environments/rtmpose/`](environments/rtmpose/README.md).
+- **Hardware:** all training and evaluation ran deterministically on one qualified device, an NVIDIA GeForce RTX 3060 Ti, under Windows 11.
 
 ## Repository structure
 
-- `configs/` - Experiment and estimator configuration files.
-- `data/` - Dataset storage and processed data.
-- `docs/` - Research protocol and setup documentation.
-- `environments/` - Records of separate software environments (e.g. RTMPose).
-- `experiments/` - Experiment scripts and records.
-- `notebooks/` - Exploratory analysis.
-- `src/` - Project source code.
-- `results/` - Generated figures and tables.
-- `checkpoints/` - Model checkpoints.
-- `logs/` - Training and experiment logs.
+- `src/penn_pose/`: preprocessing, recogniser, training, metrics, bootstrap, provenance gates, final evaluation.
+- `scripts/`: command-line entry points.
+- `analysis/`: post-hoc, exploratory analyses (run after the final evaluation).
+- `configs/`: experiment configuration, split lists, estimator settings and committed records.
+- `results/`: aggregate tables and figures.
+- `docs/`: protocol, implementation notes, results and publication notes.
+- `tests/`: unit and integrity tests.
+
+## Citation and acknowledgements
+
+Penn Action dataset: Weiyu Zhang, Menglong Zhu and Konstantinos Derpanis, "From Actemes to Action: A Strongly-supervised Representation for Detailed Action Understanding", ICCV 2013. Pose estimation uses RTMPose from OpenMMLab's MMPose (Apache License 2.0).

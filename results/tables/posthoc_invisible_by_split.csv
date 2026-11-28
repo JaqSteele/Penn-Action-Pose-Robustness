@@ -1,0 +1,4 @@
+split,videos,invisible_retained_obs,median_discrepancy_sv,p90_discrepancy_sv,p99_discrepancy_sv,share_discrepancy>0.5,share_outside_image,share_frozen,videos_with_any_far_obs,share_of_far_obs_outside_image
+fitting,1070,136444,0.0690849,0.328159,1.46765,0.0648031,7.32901e-06,0.445457,170,0
+validation,188,28689,0.0764328,0.34638,1.36729,0.0769633,0,0.521977,33,0
+test,1068,136311,0.0841981,0.931132,2.01454,0.151257,0.000198076,0.500598,194,0
