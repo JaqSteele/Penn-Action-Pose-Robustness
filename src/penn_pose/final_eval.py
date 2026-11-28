@@ -1,11 +1,13 @@
 """Batch E final evaluation: freeze record, test-membership manifest and the fail-closed evaluator
 (protocol v0.15, Section 9.5.9).
 
-**Preparation infrastructure only: not an authorised or complete evaluation system.** The built-in
-test-input loader refuses, because the D-01 artifacts (test inputs, their committed integrity record and
-the official test-membership manifest) do not exist. Test-input contents and labels are therefore not
-yet bound to committed provenance; a committed D-01 input-cache record and a hash-verifying built-in
-loader are mandatory before any evaluation. The safeguards here guard against ordinary mistakes
+**Not an authorised evaluation: the final evaluation needs separate approval.** The test inputs are
+bound to committed provenance through the D-01 records (``configs/inputs/release1-test-membership.json``
+and ``configs/inputs/release1-test-cache.json``): the built-in loader (``load_test_inputs``, through
+``test_inputs.load_for_final_evaluation``) refuses unless both records are committed and unmodified,
+every cache file matches the record's SHA-256, and an exact rebuild with the frozen preprocessing
+reproduces the cache; it loads without pickle from the hashed bytes. The freeze record (schema 2)
+binds the test-input record's identity. The safeguards here guard against ordinary mistakes
 (wrong files, wrong identifiers, accidental mutation or substitution); they do not and cannot prevent
 deliberate arbitrary Python execution or memory-level tampering.
 
@@ -22,7 +24,8 @@ Freeze-record lifecycle (no circular commit identity; the record is outside the 
 
 1. Commit the final evaluation code and the D-01 test-membership manifest (commit E).
 2. ``create_freeze_record()`` at HEAD = E, with a clean working tree. It reads committed records, the
-   Stage B models, the training split lists and the manifest, never test inputs, and writes
+   Stage B models, the training split lists and the manifest, verifies the test-input cache against its
+   committed record with an exact rebuild (verification only: no prediction or metric), and writes
    ``FREEZE_RECORD`` naming E. It re-checks HEAD and the clean tree immediately before writing.
 3. Commit the freeze record alone (commit F, a child of E).
 4. ``evaluate`` with the explicit authorisation flag, at HEAD = F: the record must be committed, unmodified and well
@@ -39,8 +42,9 @@ Gate order (each gate raises before the next starts):
  6. ``gate_batch_e_identity``     ``batch_e.check_code()`` equals the record; configuration and bootstrap
  7. ``gate_stage_b``              D-36 device; ``batch_e.verify_stage_b()``; six models; provenance
  8. ``gate_membership``           ``MEMBERSHIP_MANIFEST`` committed, valid, hash as recorded; official IDs
+ 8b. ``gate_test_inputs``         ``TEST_CACHE_RECORD`` committed, as recorded, consistent with the manifest
  9. ``gate_outputs_absent``       no earlier final-evaluation output or record
-10. ``load_test_inputs``          built-in D-01 loader (refuses until D-01 exists)
+10. ``load_test_inputs``          built-in loader: committed records, file hashes, exact rebuild, no pickle
 11. ``verify_test_set``           own read-only copies; ``check_test_pairing(..., expected_ids=<manifest>)``
 12. ``compute_results``           only from an intact ``VerifiedTestSet`` (seal and content hash re-checked)
 13. ``write_outputs``             external run folder and the compact record
@@ -60,7 +64,7 @@ from typing import Sequence, Tuple
 
 import numpy as np
 
-from . import batch_e, dataset, determinism, experiment, metrics, runs, training
+from . import batch_e, dataset, determinism, experiment, metrics, runs, test_inputs, training
 
 # Fixed project paths (read at call time; never supplied by a caller or taken from a record).
 REPO_ROOT = experiment.REPO_ROOT
@@ -71,17 +75,22 @@ FREEZE_RECORD = RECORDS_DIR / "release1-final-freeze.json"
 RESULTS_RECORD = RECORDS_DIR / "release1-final-evaluation.json"
 #: Proposed location of the D-01 test-membership manifest (not created here).
 MEMBERSHIP_MANIFEST = REPO_ROOT / "configs" / "inputs" / "release1-test-membership.json"
+#: D-01 test-input cache: committed record (repository) and the cache and its sources (outside Git).
+TEST_CACHE_RECORD = REPO_ROOT / "configs" / "inputs" / "release1-test-cache.json"
+TEST_CACHE_DIR = test_inputs.CACHE_DIR
+TEST_POSE_DIR = test_inputs.POSE_DIR
+DATA_ROOT = test_inputs.DATA_ROOT
 OUTPUT_DIR_NAME = "final_evaluation"
 
 FREEZE_TITLE = "Release 1.0 Batch E freeze record (protocol v0.15, Section 9.5.9)"
-FREEZE_SCHEMA = 1
+FREEZE_SCHEMA = 2                     # 2: binds the D-01 test-input record
 MANIFEST_NAME = "penn-action-test-membership"
 MANIFEST_SCHEMA = 1
 MANIFEST_KEYS = ("manifest", "schema", "partition", "n_videos", "ids", "ids_sha256", "source")
 #: The official test partition size (protocol Section 3; D-01 label-level audit, v0.9).
 EXPECTED_TEST_VIDEOS = 1068
 FREEZE_KEYS = ("record", "schema", "created_utc", "protocol", "batch_e_identity", "configuration",
-               "bootstrap", "stage_b", "test_membership", "provenance")
+               "bootstrap", "stage_b", "test_membership", "test_inputs", "provenance")
 
 #: (condition, Stage B model set, test input source); C2 uses the C1 models (Section 4.4 item 6).
 CONDITIONS = (("C1", "C1", "gt"), ("C2", "C1", "est"), ("C3", "C3", "est"))
@@ -258,6 +267,11 @@ FREEZE_SPEC = {
                                    "name": _nonempty_str}},
     "test_membership": {"path": _nonempty_str, "sha256": lambda v: _hex(v, 64), "ids_sha256": lambda v: _hex(v, 64),
                         "n_videos": lambda v: _exact_int(v) and v > 0},
+    "test_inputs": {"record_path": _nonempty_str, "record_sha256": lambda v: _hex(v, 64),
+                    "manifest_sha256": lambda v: _hex(v, 64),
+                    "files": {name: (lambda v: _hex(v, 64)) for name in test_inputs.DATA_FILES},
+                    "ids_sha256": lambda v: _hex(v, 64), "labels_sha256": lambda v: _hex(v, 64),
+                    "membership_sha256": lambda v: _hex(v, 64), "n_videos": lambda v: _exact_int(v) and v > 0},
     "provenance": lambda v: isinstance(v, dict) and not [k for k in experiment.REQUIRED_PROVENANCE if k not in v]
                             and not experiment.provenance_field_problems(v),
 }
@@ -287,6 +301,19 @@ def _stage_b_summary(repo_root: Path, records_dir: Path, models: dict) -> dict:
             "final_state_sha256": finals, "majority_class": record["majority_class"]}
 
 
+def _test_inputs_block(repo_root: Path, ids: Tuple[str, ...], manifest_sha: str) -> dict:
+    """The committed D-01 test-input record's identity, consistent with the membership manifest."""
+    if not Path(TEST_CACHE_RECORD).is_file():
+        raise FinalEvaluationError(f"the D-01 test-input record {TEST_CACHE_RECORD} does not exist")
+    try:
+        block = test_inputs.record_summary(TEST_CACHE_RECORD, repo_root)
+    except test_inputs.D01Error as exc:
+        raise FinalEvaluationError(f"the D-01 test-input record is invalid: {exc}") from None
+    if (block["ids_sha256"], block["n_videos"], block["membership_sha256"]) != (ids_sha256(ids), len(ids), manifest_sha):
+        raise FinalEvaluationError("the D-01 test-input record does not match the test-membership manifest")
+    return block
+
+
 def _bootstrap_block(config: dict) -> dict:
     seed = batch_e.bootstrap_seed(config)
     b = config["bootstrap"]
@@ -307,6 +334,9 @@ def build_freeze_record() -> Tuple[dict, str]:
     device = experiment.prepare_device(device_record, repo_root)
     models = batch_e.verify_stage_b(OUT_ROOT, repo_root, device, records_dir=records_dir)
     ids, manifest_sha = load_manifest(repo_root, training_ids=training_ids())
+    test_block = _test_inputs_block(repo_root, ids, manifest_sha)
+    test_inputs.verify_for_freeze(record_path=TEST_CACHE_RECORD, membership_path=MEMBERSHIP_MANIFEST,
+                                  cache_dir=TEST_CACHE_DIR, root=DATA_ROOT, pose_dir=TEST_POSE_DIR)
     record = {
         "record": FREEZE_TITLE,
         "schema": FREEZE_SCHEMA,
@@ -318,6 +348,7 @@ def build_freeze_record() -> Tuple[dict, str]:
         "stage_b": _stage_b_summary(repo_root, records_dir, models),
         "test_membership": {"path": _rel(MEMBERSHIP_MANIFEST, repo_root), "sha256": manifest_sha,
                             "ids_sha256": ids_sha256(ids), "n_videos": len(ids)},
+        "test_inputs": test_block,
         "provenance": experiment.provenance(device, device_record, repo_root),
     }
     return validate_freeze_record(record), start
@@ -441,6 +472,15 @@ def gate_membership(record: dict, repo_root: Path) -> Tuple[str, ...]:
     return ids
 
 
+def gate_test_inputs(record: dict, repo_root: Path, ids: Tuple[str, ...]) -> None:
+    """The committed D-01 test-input record (fixed ``TEST_CACHE_RECORD``) must be exactly the one the
+    freeze record binds, and consistent with the membership manifest."""
+    if record["test_inputs"]["record_path"] != _rel(TEST_CACHE_RECORD, repo_root):
+        raise FinalEvaluationError("the freeze record names a different test-input record path")
+    if _test_inputs_block(repo_root, ids, record["test_membership"]["sha256"]) != record["test_inputs"]:
+        raise FinalEvaluationError("the D-01 test-input record differs from the freeze record")
+
+
 def gate_outputs_absent(out_root: Path, results_record: Path) -> None:
     out = Path(out_root) / OUTPUT_DIR_NAME
     for p in (out, out.with_name(out.name + runs.INCOMPLETE), Path(results_record)):
@@ -453,12 +493,12 @@ def gate_outputs_absent(out_root: Path, results_record: Path) -> None:
 
 
 def load_test_inputs(source: str):
-    """The built-in test-input loader. Proposed interface (to be implemented with D-01, after
-    approval): return ``(X, y, ids)`` for ``source`` in ("gt", "est") from the D-01 test input cache,
-    only after verifying the committed D-01 input-cache record, the input manifest and every file's
-    SHA-256 before loading (``allow_pickle=False``). Until then it refuses."""
-    raise FinalEvaluationError("test-input loading belongs to D-01: there is no committed D-01 input-cache record "
-                               "and no hash-verifying loader yet, so Batch E cannot run")
+    """The built-in test-input loader: ``(X, y, ids)`` for ``source`` in ("gt", "est"), from the fixed
+    D-01 paths only, after the committed records, every file hash and an exact rebuild are verified
+    (``test_inputs.load_verified``; no pickle). Any failure raises; nothing unverified is returned."""
+    return test_inputs.load_for_final_evaluation(
+        source, repo_root=Path(REPO_ROOT), record_path=Path(TEST_CACHE_RECORD), membership_path=Path(MEMBERSHIP_MANIFEST),
+        cache_dir=Path(TEST_CACHE_DIR), root=Path(DATA_ROOT), pose_dir=Path(TEST_POSE_DIR))
 
 
 _SEAL_KEY = os.urandom(32)            # per process; sealing guards against ordinary substitution only
@@ -627,6 +667,7 @@ def evaluate(*, allow_test) -> str:
     bootstrap_block = gate_batch_e_identity(record, repo_root)                            # 6
     device, models, majority = gate_stage_b(record, repo_root, records_dir, out_root)     # 7
     expected_ids = gate_membership(record, repo_root)                                     # 8, 9
+    gate_test_inputs(record, repo_root, expected_ids)                                     # 8b
     gate_outputs_absent(out_root, results_record)
     gt, est = load_test_inputs("gt"), load_test_inputs("est")                             # 10
     verified = verify_test_set(gt, est, expected_ids=expected_ids)                        # 11

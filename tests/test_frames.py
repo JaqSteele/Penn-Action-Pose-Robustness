@@ -71,9 +71,20 @@ class TestRealFrames(_common.unittest.TestCase):
             self.assertTrue(r.ok, (vid, r.issues))
 
     def test_no_test_partition_frames_extracted(self):
+        """Before D-01: no test-partition frame folder exists. After the authorised D-01 step (its
+        membership manifest exists): the test folders are exactly the official membership, and every
+        folder is either a training video or a member."""
         flags = labels.partition_flags(_common.DATA_ROOT)
         present = {p.name for p in frames.frames_root(_common.DATA_ROOT).iterdir()}
-        self.assertFalse({v for v in present if flags.get(v) == labels.TEST_FLAG})
+        test_present = {v for v in present if flags.get(v) == labels.TEST_FLAG}
+        membership = _common.REPO_ROOT / "configs" / "inputs" / "release1-test-membership.json"
+        if not membership.is_file():
+            self.assertFalse(test_present)
+            return
+        import json
+        official = set(json.loads(membership.read_text(encoding="utf-8"))["ids"])
+        self.assertEqual(test_present, official)
+        self.assertFalse({v for v in present if flags.get(v) not in (labels.TRAIN_FLAG, labels.TEST_FLAG)})
 
 
 if __name__ == "__main__":

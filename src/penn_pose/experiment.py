@@ -47,7 +47,7 @@ RECORDS_DIR = REPO_ROOT / "configs" / "recognition"
 TABLES_DIR = REPO_ROOT / "results" / "tables"
 CACHE_DIR = DEFAULT_DATA_ROOT / "inputs" / "release1"
 CACHE_RECORD = REPO_ROOT / "configs" / "inputs" / "release1-cache.json"
-PROTOCOL_VERSION = "v0.15"
+PROTOCOL_VERSION = "v0.16"
 
 DEVICE_CANDIDATES = ("cuda:0", "cpu")
 QUALIFICATION_EPOCHS = 5
@@ -70,7 +70,7 @@ class ReproductionError(RuntimeError):
 def config_dict() -> dict:
     """The committed experiment configuration, as the code defines it."""
     return {
-        "description": "Release 1.0 recogniser experiment configuration (protocol v0.15, Sections 9.5, 9.5.8 and 9.5.9).",
+        "description": "Release 1.0 recogniser experiment configuration (protocol v0.16, Sections 9.5, 9.5.8 and 9.5.9).",
         "protocol": PROTOCOL_VERSION,
         "plan": RELEASE1.as_dict(),
         "batch_size": BATCH_SIZE,

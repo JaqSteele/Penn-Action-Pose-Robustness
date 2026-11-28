@@ -150,10 +150,30 @@ class TestPublicInterface(unittest.TestCase):
         with self.assertRaises(TypeError):
             final_eval.create_freeze_record(manifest_path="elsewhere.json")
 
-    def test_builtin_loader_refuses(self):
-        for source in ("gt", "est"):
-            with self.assertRaises(final_eval.FinalEvaluationError):
-                final_eval.load_test_inputs(source)
+    def test_builtin_loader_refuses_without_committed_records(self):
+        """The built-in loader goes only through test_inputs.load_for_final_evaluation with the fixed
+        paths; with no committed record it refuses before reading any test input."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _synthetic.init_repo(repo)
+            patch_constant(self, "REPO_ROOT", repo)
+            patch_constant(self, "TEST_CACHE_RECORD", repo / "configs" / "inputs" / "release1-test-cache.json")
+            patch_constant(self, "MEMBERSHIP_MANIFEST", repo / "configs" / "inputs" / "release1-test-membership.json")
+            patch_constant(self, "TEST_CACHE_DIR", repo / "no-cache")
+            with mock.patch.object(final_eval.test_inputs, "verify_cache") as verify:
+                for source in ("gt", "est"):
+                    with self.assertRaises(runs.CommitGateError):
+                        final_eval.load_test_inputs(source)
+                self.assertFalse(verify.called)
+
+    def test_builtin_loader_passes_only_fixed_paths(self):
+        with mock.patch.object(final_eval.test_inputs, "load_for_final_evaluation", return_value="ok") as loader:
+            self.assertEqual(final_eval.load_test_inputs("gt"), "ok")
+        self.assertEqual(loader.call_args.args, ("gt",))
+        self.assertEqual(loader.call_args.kwargs, {
+            "repo_root": Path(final_eval.REPO_ROOT), "record_path": Path(final_eval.TEST_CACHE_RECORD),
+            "membership_path": Path(final_eval.MEMBERSHIP_MANIFEST), "cache_dir": Path(final_eval.TEST_CACHE_DIR),
+            "root": Path(final_eval.DATA_ROOT), "pose_dir": Path(final_eval.TEST_POSE_DIR)})
 
 
 # --------------------------------------------------------------------------------------------
@@ -161,7 +181,8 @@ class TestPublicInterface(unittest.TestCase):
 
 
 GATES = ["gate_authorisation", "gate_clean_repository", "gate_freeze_record", "gate_code_matches_record",
-         "gate_training_anchors", "gate_batch_e_identity", "gate_stage_b", "gate_membership", "gate_outputs_absent"]
+         "gate_training_anchors", "gate_batch_e_identity", "gate_stage_b", "gate_membership", "gate_test_inputs",
+         "gate_outputs_absent"]
 AFTER = ["load_test_inputs", "verify_test_set", "compute_results", "write_outputs"]
 _REAL_GATE_AUTHORISATION = final_eval.gate_authorisation
 
@@ -453,15 +474,25 @@ class TestFreezeLifecycle(unittest.TestCase):
         (self.records / "release1-device.json").write_text('{"qualified_device": "cpu"}\n', encoding="utf-8")
         self.manifest = self.repo / "configs" / "inputs" / "release1-test-membership.json"
         self.manifest.write_text(json.dumps(manifest()), encoding="utf-8")
+        self.test_record = self.repo / "configs" / "inputs" / "release1-test-cache.json"
+        self.test_record.write_text(json.dumps(self.synthetic_test_record()), encoding="utf-8")
         git(self.repo, "add", "-A")
-        git(self.repo, "commit", "-q", "-m", "E: evaluation code and manifest")
+        git(self.repo, "commit", "-q", "-m", "E: evaluation code, manifest and test-input record")
         self.E = git(self.repo, "rev-parse", "HEAD").stdout.strip()
         self.freeze = self.records / "release1-final-freeze.json"
         for name, value in (("EXPECTED_TEST_VIDEOS", N), ("REPO_ROOT", self.repo), ("RECORDS_DIR", self.records),
                             ("OUT_ROOT", self.out), ("CONFIG_PATH", self.config), ("FREEZE_RECORD", self.freeze),
-                            ("MEMBERSHIP_MANIFEST", self.manifest),
+                            ("MEMBERSHIP_MANIFEST", self.manifest), ("TEST_CACHE_RECORD", self.test_record),
+                            ("TEST_CACHE_DIR", base / "test-cache"), ("TEST_POSE_DIR", base / "test-poses"),
+                            ("DATA_ROOT", base / "data"),
                             ("RESULTS_RECORD", self.records / "release1-final-evaluation.json")):
             patch_constant(self, name, value)
+        p = mock.patch.object(final_eval.test_inputs, "EXPECTED_TEST_VIDEOS", N)
+        p.start()
+        self.addCleanup(p.stop)
+        p = mock.patch.object(final_eval.test_inputs, "verify_for_freeze")       # no real test data here
+        self.verify_for_freeze = p.start()
+        self.addCleanup(p.stop)
         for name, kwargs in (("check_code", dict(side_effect=self.identity)),
                              ("verify_stage_b", dict(return_value=self.models))):
             p = mock.patch.object(batch_e, name, **kwargs)
@@ -470,6 +501,19 @@ class TestFreezeLifecycle(unittest.TestCase):
         p = mock.patch.object(experiment, "prepare_device", return_value="cpu")
         p.start()
         self.addCleanup(p.stop)
+
+    def synthetic_test_record(self, **changes):
+        import hashlib
+        rec = {"record": final_eval.test_inputs.RECORD_TITLE, "schema": 1, "cache_dir": "synthetic",
+               "built": "2026-11-28T00:00:00+00:00", "build_git": {"commit": HEX40, "dirty": False},
+               "manifest": "inputs-sha256.txt", "manifest_sha256": "1" * 64,
+               "files": {n: "2" * 64 for n in final_eval.test_inputs.DATA_FILES}, "n_videos": N,
+               "ids_sha256": final_eval.ids_sha256(IDS), "labels_sha256": "3" * 64,
+               "membership_sha256": hashlib.sha256(self.manifest.read_bytes()).hexdigest(),
+               "sources": {}, "inference": {}, "verification": "synthetic",
+               "input_source_sha256": {rel: "4" * 64 for rel in final_eval.test_inputs.INPUT_SOURCES}}
+        rec.update(changes)
+        return rec
 
     def identity(self, repo_root):
         return {"rule": "test", "batch_e_code": runs.code_identity(repo_root), "training_commit": HEX40,
@@ -494,11 +538,19 @@ class TestFreezeLifecycle(unittest.TestCase):
         final_eval.gate_code_matches_record(record, self.repo, self.freeze)
         block = final_eval.gate_batch_e_identity(record, self.repo)
         final_eval.gate_stage_b(record, self.repo, self.records, self.out)
-        return record, block, final_eval.gate_membership(record, self.repo)
+        ids = final_eval.gate_membership(record, self.repo)
+        final_eval.gate_test_inputs(record, self.repo, ids)
+        return record, block, ids
 
     def test_lifecycle_passes(self):
         self.commit_freeze()
         record, block, ids = self.verify()
+        self.assertEqual(record["schema"], 2)
+        self.assertEqual(record["test_inputs"]["record_path"], "configs/inputs/release1-test-cache.json")
+        self.assertEqual(record["test_inputs"]["ids_sha256"], final_eval.ids_sha256(IDS))
+        self.verify_for_freeze.assert_called_once_with(
+            record_path=self.test_record, membership_path=self.manifest, cache_dir=final_eval.TEST_CACHE_DIR,
+            root=final_eval.DATA_ROOT, pose_dir=final_eval.TEST_POSE_DIR)
         self.assertEqual(record["batch_e_identity"]["batch_e_code"]["commit"], self.E)
         self.assertNotEqual(git(self.repo, "rev-parse", "HEAD").stdout.strip(), self.E)
         self.assertEqual((block["seed"], ids, record["test_membership"]["n_videos"]), (20261128, IDS, N))
@@ -563,7 +615,10 @@ class TestFreezeLifecycle(unittest.TestCase):
         good = self.record()
         edits = {
             "schema bool": lambda r: r.update(schema=True),
-            "schema 2": lambda r: r.update(schema=2),
+            "schema 1 (superseded)": lambda r: r.update(schema=1),
+            "schema 3": lambda r: r.update(schema=3),
+            "missing test_inputs": lambda r: r.pop("test_inputs"),
+            "test_inputs file set": lambda r: r["test_inputs"]["files"].pop("gt_test.npz"),
             "title": lambda r: r.update(record="Another record"),
             "created naive": lambda r: r.update(created_utc="2026-11-28T10:00:00"),
             "created offset": lambda r: r.update(created_utc="2026-11-28T10:00:00+01:00"),
@@ -670,6 +725,45 @@ class TestFreezeLifecycle(unittest.TestCase):
         rec["provenance"]["device_record_sha256"] = "6" * 64
         with self.assertRaises(experiment.ProvenanceError):
             final_eval.gate_stage_b(rec, self.repo, self.records, self.out)
+
+    def test_test_input_record_bound_and_checked(self):
+        self.commit_freeze()
+        record = final_eval.gate_freeze_record(self.freeze, self.repo)
+        for key, value in (("record_path", "configs/inputs/other.json"), ("record_sha256", "4" * 64),
+                           ("labels_sha256", "5" * 64), ("manifest_sha256", "6" * 64), ("n_videos", N - 1)):
+            with self.subTest(key=key):
+                rec = json.loads(json.dumps(record))
+                rec["test_inputs"][key] = value
+                with self.assertRaises(final_eval.FinalEvaluationError):
+                    final_eval.gate_test_inputs(rec, self.repo, IDS)
+        self.test_record.write_text(json.dumps(self.synthetic_test_record(labels_sha256="7" * 64)), encoding="utf-8")
+        with self.assertRaises(runs.CommitGateError):                         # uncommitted change
+            final_eval.gate_test_inputs(record, self.repo, IDS)
+        _synthetic.commit(self.repo, self.test_record, "replace the test-input record")
+        with self.assertRaises(final_eval.FinalEvaluationError):              # committed replacement
+            final_eval.gate_code_matches_record(record, self.repo, self.freeze)
+        with self.assertRaises(final_eval.FinalEvaluationError):
+            final_eval.gate_test_inputs(record, self.repo, IDS)
+
+    def test_freeze_requires_a_consistent_test_input_record(self):
+        for change in ({"ids_sha256": "8" * 64}, {"membership_sha256": "9" * 64}, {"n_videos": N + 1},
+                       {"files": {"gt_test.npz": "2" * 64}}, {"schema": True}):
+            with self.subTest(change=change):
+                self.test_record.write_text(json.dumps(self.synthetic_test_record(**change)), encoding="utf-8")
+                _synthetic.commit(self.repo, self.test_record, "inconsistent test-input record")
+                with self.assertRaises(final_eval.FinalEvaluationError):
+                    final_eval.create_freeze_record()
+                self.assertFalse(self.freeze.exists())
+                git(self.repo, "reset", "-q", "--hard", "HEAD~1")
+        git(self.repo, "rm", "-q", "configs/inputs/release1-test-cache.json")
+        git(self.repo, "commit", "-q", "-m", "no test-input record")
+        with self.assertRaises(final_eval.FinalEvaluationError):
+            final_eval.create_freeze_record()
+        self.verify_for_freeze.side_effect = final_eval.test_inputs.D01Error("rebuild differs")
+        git(self.repo, "reset", "-q", "--hard", "HEAD~1")
+        with self.assertRaises(final_eval.test_inputs.D01Error):              # verification failure: no record
+            final_eval.create_freeze_record()
+        self.assertFalse(self.freeze.exists())
 
     def test_manifest_path_and_content_fixed(self):
         self.commit_freeze()

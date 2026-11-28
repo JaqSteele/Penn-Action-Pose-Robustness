@@ -109,7 +109,7 @@ Batch D2 implements the Release 1.0 recogniser, training, metrics, selection, bo
 | `scripts/run_release1.py` | command-line interface; every training command needs `--confirm` | — |
 | `configs/recognition/release1.json` | the committed experiment configuration (checked against the code), including the bootstrap settings below | D-42, D-45–D-47 |
 
-## Final-evaluation bootstrap settings (protocol v0.15)
+## Final-evaluation bootstrap settings (protocol v0.16)
 
 These are the settings in `configs/recognition/release1.json` (`"bootstrap"`) and `bootstrap.py`, fixed in protocol v0.15 (Sections 9.5.9 and 10.7) after Stage B and before any test-partition output existed. A test checks this table against the configuration.
 
@@ -208,12 +208,12 @@ The NumPy, SciPy, scikit-learn and Python versions and the overall dirty flag ar
 
 **Training-only metrics.** The per-epoch training loss is the epoch-level class-weighted mean of the per-video losses, sum(w_i l_i) / sum(w_i), so the smaller last batch counts by its weight. The training accuracy is the proportion of training videos whose training-mode prediction was correct during the epoch. These metrics are logged and compared in the qualification; selection never uses them.
 
-## Final evaluation (Batch E): infrastructure only, not authorised
+## Final evaluation (Batch E): not authorised
 
 `src/penn_pose/final_eval.py` and `scripts/evaluate_test.py` are **preparation infrastructure for the final-evaluation pathway of protocol v0.15, Section 9.5.9. They are not an authorised or complete evaluation system.** They have not been run on Penn Action test data and cannot be:
 
-- **The built-in loader refuses.** `final_eval.load_test_inputs` raises, because the D-01 artifacts (test inputs, their committed integrity record and the official test-membership manifest) do not exist.
-- **Test-input contents and labels are not yet cryptographically bound to committed provenance.** Today only the identifiers are checked against the manifest; nothing verifies the pose arrays or the labels themselves. **A committed D-01 input-cache record and a hash-verifying built-in loader are mandatory before any evaluation.**
+- **The final evaluation has not been run and is not authorised;** it needs separate approval.
+- **Test inputs are bound to committed provenance (D-01).** `final_eval.load_test_inputs` goes only through `test_inputs.load_for_final_evaluation` with the fixed paths. It refuses unless `configs/inputs/release1-test-membership.json` and `configs/inputs/release1-test-cache.json` are committed and unmodified, every cache file matches the record's SHA-256, the identifiers and labels match the membership manifest and the record (`ids_sha256`, `labels_sha256`), and an exact rebuild from the label files and the RTMPose outputs with the frozen preprocessing reproduces the cache. Files are loaded without pickle from the same bytes that were hashed. The freeze record (schema 2) binds the test-input record's identity, and `gate_test_inputs` checks it before loading.
 - **Fixed paths only.** The public entry points are `evaluate(allow_test=...)` and `create_freeze_record()`. They take no path, loader or data arguments; the paths are module constants (`FREEZE_RECORD`, `RESULTS_RECORD`, `MEMBERSHIP_MANIFEST`, `CONFIG_PATH`, `RECORDS_DIR`, `OUT_ROOT`), and the command line and the Python entry point run the same gates.
 - **Scope of the safeguards.** They guard against ordinary mistakes: wrong files, wrong identifiers, accidental mutation or substitution. They do not and cannot prevent deliberate arbitrary Python execution or memory-level tampering.
 - **Scope of the evaluator.** Implemented: the planned H1 (C1 vs C2) and H2 (C3 vs C2) comparisons, per-condition summaries, per-seed per-class results and the majority baseline. **Not implemented and outstanding, pending a separate methodological decision:** the pose-estimation error analysis of protocol Section 5.4, the per-joint pose-error analysis, and H6. They are neither abandoned nor part of the current evaluator.
@@ -221,13 +221,13 @@ The NumPy, SciPy, scikit-learn and Python versions and the overall dirty flag ar
 Three phases are kept separate, each needing its own approval:
 
 1. **Preparation (this code):** gates, freeze-record mechanism, manifest validation and evaluator, tested on synthetic data only.
-2. **D-01 (not started):** test-partition frame checks, test RTMPose inference, test inputs, a committed test input-cache record, the official test-membership manifest, and the hash-verifying built-in loader.
+2. **D-01:** official test membership, test frames and frame checks, test RTMPose inference, test inputs, the test-cache record and the hash-verifying loader (see "D-01: test inputs" below).
 3. **Batch E run (not authorised):** freeze record, then `evaluate --allow-test`.
 
 **Freeze-record lifecycle** (no circular commit identity; the record is outside the protected scope):
 
 1. Commit the final evaluation code and the D-01 manifest (commit E).
-2. `.venv\Scripts\python.exe -B scripts\evaluate_test.py freeze-record` at HEAD = E with a clean working tree writes `configs/recognition/release1-final-freeze.json`. It records: the `batch_e.check_code()` identity (E, protected tree, training and Stage B anchors, frozen-record and controlled-document hashes, protocol); the configuration hash; the bootstrap seed and conventions; the Stage B record hash and all six model-state hashes; the manifest path, hash, identifier hash and count; and full provenance (environment, device record, splits, input record). It reads no test inputs, never overwrites, and re-checks HEAD and the clean tree immediately before writing (any change aborts without writing). It does not yet record the identity of the test inputs; that needs the D-01 input-cache record.
+2. `.venv\Scripts\python.exe -B scripts\evaluate_test.py freeze-record` at HEAD = E with a clean working tree writes `configs/recognition/release1-final-freeze.json`. It records: the `batch_e.check_code()` identity (E, protected tree, training and Stage B anchors, frozen-record and controlled-document hashes, protocol); the configuration hash; the bootstrap seed and conventions; the Stage B record hash and all six model-state hashes; the manifest path, hash, identifier hash and count; and full provenance (environment, device record, splits, input record). It reads no test inputs, never overwrites, and re-checks HEAD and the clean tree immediately before writing (any change aborts without writing). It also binds the D-01 test-input record (path, committed SHA-256, cache manifest and file hashes, identifier and label hashes, count) and verifies the cache with an exact rebuild (verification only: no prediction or metric).
 3. Commit the freeze record alone (commit F).
 4. `.venv\Scripts\python.exe -B scripts\evaluate_test.py evaluate --allow-test` at HEAD = F. E must be an ancestor of HEAD and the freeze record must be the **only** file changed since E (compared without rename detection, so a deletion cannot hide); every field of the record is validated (types, hashes, a UTC timestamp, integer schema versions; booleans are rejected) and everything recorded is recomputed and compared. The manifest is always read from `MEMBERSHIP_MANIFEST`; a record naming another path is rejected.
 
@@ -238,6 +238,26 @@ Three phases are kept separate, each needing its own approval:
 **`VerifiedTestSet` (hardened).** The first design had weaknesses found in an independent audit: it kept references to the loader's own writeable arrays, so later changes leaked in, and `dataclasses.replace` could substitute poses while keeping its verified status. It has been hardened against ordinary accidental mutation and substitution. `verify_test_set` copies plain `numpy.ndarray` inputs first (subclasses such as memmaps and masked arrays are rejected), verifies the copies and exposes them as read-only arrays. They are read-only under ordinary direct use, but not absolutely immutable: a caller who deliberately reaches an array's private base (`.base`) may be able to re-enable writing and modify it. Such a change is detected by the stored content-integrity check: a `VerifiedTestSet` carries a per-process seal over a hash of all its arrays and the official identifiers, `compute_results` re-checks it before and after computing, `write_outputs` re-checks it before writing, and both reject a modified set. A `VerifiedTestSet` cannot be constructed directly, copied, pickled, have its attributes reassigned, or be replaced with `dataclasses.replace`. This is not protection against deliberate tampering.
 
 **Other routes.** Bootstrap calls go only through `batch_e.checked_*`, whose `expected_ids` argument is mandatory; the command offers only `freeze-record` and `evaluate --allow-test`. Tests check the gate order, fail-closed behaviour after every gate, the hardening above, and the absence of direct bootstrap or metric calls (`tests/test_final_eval.py`). `bootstrap.*` and `batch_e.checked_*` remain callable directly from Python; they are not routes to test data while no test loader exists.
+
+## D-01: test inputs
+
+`src/penn_pose/test_inputs.py`, `scripts/d01_test_inputs.py` and `scripts/run_rtmpose_test.py` build the held-out test inputs with the frozen training pipeline; every step reading the test partition needs an explicit `allow_test=True` (or `--allow-test`). No prediction or metric is computed.
+
+| Step | Command (repository root) | Output (outside Git unless stated) |
+|---|---|---|
+| Test frames | `.venv\Scripts\python.exe -B scripts\extract_frames.py --partition test --allow-test` | `frames\<id>\`, `manifests\frames-test-sha256.txt`, `extraction-test.json` |
+| Frame checks | `.venv\Scripts\python.exe -B scripts\verify_frames.py --partition test --allow-test` | `manifests\d01-frames-test.json` |
+| Membership | `.venv\Scripts\python.exe -B scripts\d01_test_inputs.py membership --allow-test` | `configs/inputs/release1-test-membership.json` (committed) |
+| Test inference | `C:\venvs\penn-action-rtmpose\Scripts\python.exe -B scripts\run_rtmpose_test.py --allow-test` | `poses\rtmpose_m\test\` (resumable) |
+| Pose manifest | `.venv\Scripts\python.exe -B scripts\d01_test_inputs.py pose-manifest --allow-test` | `manifests\poses-rtmpose_m-test-sha256.txt` |
+| Build | `.venv\Scripts\python.exe -B scripts\d01_test_inputs.py build --allow-test` | `inputs\release1-test\` (`gt_test.npz`, `est_test.npz`, `class_map.json`, `build_report.json`, `inputs-sha256.txt`) |
+| Record | `.venv\Scripts\python.exe -B scripts\d01_test_inputs.py record --allow-test` | `configs/inputs/release1-test-cache.json` (committed; no identifiers or data) |
+| Verify | `.venv\Scripts\python.exe -B scripts\d01_test_inputs.py verify --allow-test [--frames]` | exact rebuild and all hashes |
+
+- **Membership:** identifiers whose label file has `train` = -1, after every label file is checked against `manifests\labels-sha256.txt`; the training identifiers must equal the D-02 split lists, giving the official 1,258/1,068 split.
+- **Inference:** `run_rtmpose_test.py` imports `load_model`, `infer_video` and `git_state` from `run_rtmpose.py` unchanged (same config and checkpoint, SHA-256 verified; flip test; FP32; one D-05 box per call; every frame). Each video is staged and then moved into place; restarts skip complete videos; a failed video is retried once, then the run stops.
+- **Preprocessing:** ground truth through `gt_preprocess.prepare_gt`; estimates through the frozen steps of `est_preprocess.prepare_estimated_from` (without only its training lock); `dataset.video_input`; the training class map. Tests check bit-identity with `dataset.build_inputs` on training videos.
+- **Outstanding analyses (not part of D-01 or the evaluator):** pose-estimation error analysis (protocol Section 5.4), per-joint pose-error analysis and H6, pending a separate methodological decision. The pose-error analyses need the test ground-truth joints and visibility (label files) and the raw RTMPose outputs (`poses\rtmpose_m\test`), both now available and hash-bound, but no model output; H6 also needs the per-class F1 of the final evaluation.
 
 ## Known behaviour
 

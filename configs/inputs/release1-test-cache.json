@@ -1,0 +1,79 @@
+{
+  "record": "Release 1.0 D-01 test recogniser-input cache record",
+  "schema": 1,
+  "cache_dir": "C:\\datasets\\penn-action\\inputs\\release1-test",
+  "built": "2026-11-28T15:20:46+00:00",
+  "build_git": {
+    "commit": "013b3005eb39ebce0c9de498cc04df69d5a620fb",
+    "dirty": true
+  },
+  "manifest": "inputs-sha256.txt",
+  "manifest_sha256": "d402a65f07f7483d4fd529413baa1ee736fca837a8393f989cbc7963dec6fbd0",
+  "files": {
+    "gt_test.npz": "fa84a32f612b06e3440dc95410b062a73e01fa731577f1f084a7a47c643849b5",
+    "est_test.npz": "7e61f78eb074b409032eb9ca6feb65112595a0a150fe825acce7400d20fcaf23",
+    "class_map.json": "306d2d87850ae9dc5c68a5c93a38e411058b5e714432360dff927f083d6067cd",
+    "build_report.json": "b8a80e3ee417863a1a3956d8e46ef8efd5af6996c5bde8ad5e286f44de2d49e2"
+  },
+  "n_videos": 1068,
+  "ids_sha256": "91bf4a94949c532807794c0fb6728bfa0666d9e04a2dad6b5a0218fa06d30480",
+  "labels_sha256": "6de1b8338f1a51b7d7fe02cb7318752a64a6d001a1820da2e3d1a26f7e6039c1",
+  "membership_sha256": "177d2af2981685baae56739a09da163b4518314db29f2e4252db4b06bbbe2552",
+  "sources": {
+    "labels_manifest_sha256": "94fb47345d826873774b151f7816c5bafcba0c670fe3159d87af312829d4440b",
+    "frames_manifest_sha256": "b9efd23cfb5f331fefbe5c3e31ab197b8b80ea344b405746f13f1d8c6beb1868",
+    "frame_report_sha256": "005a577a3814e0a9be1f50cf95c6459b80c1127a3cef53074886e5c8f84e8a7e",
+    "frames_checked": {
+      "videos_checked": 1068,
+      "videos_passing": 1068,
+      "videos_failing": 0,
+      "total_jpegs": 76298,
+      "width_corrected_videos": 57
+    },
+    "poses_manifest_sha256": "c0b6965fcb63d1bb4e55ca8418a2eb4e1c0819b9eb2f45b442d68d22d64e973a"
+  },
+  "inference": {
+    "config_sha256": "f27da50a81c3d3b5c426262118b9a030d15c9dbddccda7100b8cc0bcd07f6fff",
+    "checkpoint_sha256": "929f00f2d84764aa0297decf13a84556642e43cbf5fca8cfb16e7326d92dfd97",
+    "settings": {
+      "model": "RTMPose-M",
+      "mmpose_version": "1.3.2",
+      "input_size_wh": [
+        192,
+        256
+      ],
+      "flip_test": true,
+      "precision": "fp32",
+      "bbox_format": "xyxy",
+      "image_input": "file_path",
+      "boxes_per_call": 1,
+      "cudnn_benchmark": false,
+      "cudnn_deterministic": true,
+      "cudnn_allow_tf32": false,
+      "matmul_allow_tf32": false,
+      "bbox_rules": "D-05 (protocol v0.9): validity incl. diagonal >= 0.05 x image diagonal; nearest valid box (earlier on ties); full image if none",
+      "validity_rule": "D-34a: invalid if score <= 0, score non-finite, or any coordinate non-finite",
+      "primary_order": "COCO keypoints 5-16 (protocol v0.12)"
+    },
+    "videos": 1068
+  },
+  "input_source_sha256": {
+    "src/penn_pose/test_inputs.py": "918f7cc7990a4451cb6d7b7c95a56615ad9800a6d378576a7d801bd98d49f666",
+    "src/penn_pose/dataset.py": "f9f9bbbe31ebc49f552514cdec7e43da1d5f33a0d131ec3c9fa6807d8da16a88",
+    "src/penn_pose/gt_preprocess.py": "9544b78c0f3d7cecbf8f24097f76670402f241b451391d823f2dad9d39f741fc",
+    "src/penn_pose/est_preprocess.py": "f923f838843a4d7c52ab9cbef10743c5c22c716bd4ca2fc4ff9c431b6e1d378e",
+    "src/penn_pose/boxes.py": "c071541ba8dad388d2e4b0dc96bc9b8c2d53855b6fc4c946cafe352156712c4b",
+    "src/penn_pose/normalise.py": "edc5f1f347d601f70b327308dc5430c98d5cae9647a69c20c53c3e9d8374db41",
+    "src/penn_pose/temporal.py": "b559e772721155890562cd6a81ce0c8d796efba5ae7dc18462ab74758411be24",
+    "src/penn_pose/mapping.py": "1abe5137831b032626106bfe7747fb0fc12d10a8e2aa3f453d2fb8e8c111c03a",
+    "src/penn_pose/labels.py": "4153f9fbaa18f99a12090683d0e897ccb782a34073e8cdaa1cc2cc1eda98d721",
+    "src/penn_pose/pose_io.py": "b836339f972a36d21a8916c728c09aeab34d9097fbc795661641466202ea5661",
+    "src/penn_pose/integrity.py": "0733ec418332d843dccf746c37178aa4ef8b2307bd9fcd43f86827aec905f969",
+    "src/penn_pose/splits.py": "a446a0d686b704b10b6aba3bec1cc383328d97a61d81caf4959ae6d20d2cdeac",
+    "src/penn_pose/inference_config.py": "eb1146e81d72eaa2238991b820e71b1fc7dac4b68db200aab4f9affda59d08dc",
+    "scripts/d01_test_inputs.py": "8b759ac83cac6cd3ff388002d7b359ded2a786ac5faa86020a43304bbebbfbe7",
+    "scripts/run_rtmpose_test.py": "2a7c86c1e4a14c9cfa7c9a824d0626278fc0dbd4804e597a4b211e4414cdf7f7",
+    "scripts/run_rtmpose.py": "3aafb10a7e7f0f46ff574c91bf4381f7940e90b76a30dfb81dba35065485dcb5"
+  },
+  "verification": "scripts/d01_test_inputs.py verify: hashes, record, membership, label/pose/frame manifests and an exact rebuild with the frozen preprocessing"
+}

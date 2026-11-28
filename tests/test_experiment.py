@@ -298,7 +298,7 @@ class TestDeviceLockAndConfig(unittest.TestCase):
                            "existed; D-46 sample SD; D-47 linear percentiles"})
         self.assertIs(type(cfg["bootstrap"]["seed"]), int)
         self.assertEqual(cfg["protocol"], ex.PROTOCOL_VERSION)
-        self.assertEqual(ex.PROTOCOL_VERSION, "v0.15")
+        self.assertEqual(ex.PROTOCOL_VERSION, "v0.16")
         self.assertEqual(cfg["plan"]["eval_epochs"], list(range(5, 151, 5)))
         with tempfile.TemporaryDirectory() as tmp:
             altered = dict(cfg)

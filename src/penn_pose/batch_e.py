@@ -67,6 +67,9 @@ ALLOWED_PATHS = (
     "docs/RECOGNITION.md",
     "src/penn_pose/final_eval.py",           # final-evaluation module (freeze record, gates, evaluator)
     "scripts/evaluate_test.py",              # final-evaluation command (the only evaluation route)
+    "src/penn_pose/test_inputs.py",          # D-01: test membership, test inputs, record, verifying loader
+    "scripts/d01_test_inputs.py",            # D-01 command (membership, pose manifest, build, record, verify)
+    "scripts/run_rtmpose_test.py",           # D-01 test inference (imports scripts/run_rtmpose.py unchanged)
 )
 
 #: Unprotected documents that must be committed and unmodified when the gate runs; their SHA-256 is

@@ -53,7 +53,8 @@ STAGE_B = "configs/recognition/release1-stage-b.json"
 RECOGNITION = "docs/RECOGNITION.md"
 ALLOWED = ("docs/RESEARCH_PROTOCOL.md", "configs/recognition/release1.json", "src/penn_pose/bootstrap.py",
            "src/penn_pose/experiment.py", "src/penn_pose/batch_e.py", RECOGNITION,
-           "src/penn_pose/final_eval.py", "scripts/evaluate_test.py")
+           "src/penn_pose/final_eval.py", "scripts/evaluate_test.py", "src/penn_pose/test_inputs.py",
+           "scripts/d01_test_inputs.py", "scripts/run_rtmpose_test.py")
 #: The allowed paths the protected-scope change rule can see (RECOGNITION.md is outside it).
 ALLOWED_PROTECTED = tuple(p for p in ALLOWED if p != RECOGNITION)
 
@@ -117,6 +118,9 @@ class TestGate(unittest.TestCase):
         self.write("src/penn_pose/batch_e.py", "GATE = True\n")
         self.write("src/penn_pose/final_eval.py", "EVALUATOR = True\n")
         self.write("scripts/evaluate_test.py", "print('evaluate')\n")
+        self.write("src/penn_pose/test_inputs.py", "D01 = True\n")
+        self.write("scripts/d01_test_inputs.py", "print('d01')\n")
+        self.write("scripts/run_rtmpose_test.py", "print('infer')\n")
         self.write(RECOGNITION, "# Recognition (seed 20261128)\n")
         self.write("src/penn_pose/experiment.py", EXP_V1
                    .replace('"""Synthetic experiment module."""', '"""Synthetic experiment module (v0.15)."""')
@@ -147,7 +151,8 @@ class TestGate(unittest.TestCase):
         for rel, text in (("src/penn_pose/model.py", "LAYERS = 4\n"), ("src/penn_pose/training.py", "EPOCHS = 131\n"),
                           ("configs/splits/fitting.txt", "0002\n"), ("configs/inputs/release1-cache.json", '{"x": 1}\n'),
                           ("requirements.txt", "numpy==9\n"), ("scripts/run.py", "print('other')\n"),
-                          ("src/penn_pose/test_inputs.py", "NEW = 1\n"), ("configs/splits/validation.txt", "0003\n")):
+                          ("src/penn_pose/unlisted_module.py", "NEW = 1\n"), ("configs/splits/validation.txt", "0003\n"),
+                          ("scripts/run_rtmpose.py", "print('changed training inference')\n")):
             with self.subTest(rel=rel):
                 self.allowed_changes() if rel == "src/penn_pose/model.py" else None
                 before = self.head()

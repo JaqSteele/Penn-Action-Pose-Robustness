@@ -1,6 +1,6 @@
 {
-  "description": "Release 1.0 recogniser experiment configuration (protocol v0.15, Sections 9.5, 9.5.8 and 9.5.9).",
-  "protocol": "v0.15",
+  "description": "Release 1.0 recogniser experiment configuration (protocol v0.16, Sections 9.5, 9.5.8 and 9.5.9).",
+  "protocol": "v0.16",
   "plan": {
     "grid": [
       {

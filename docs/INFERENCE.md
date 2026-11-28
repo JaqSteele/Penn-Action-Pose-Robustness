@@ -35,6 +35,7 @@ C:\datasets\penn-action\
 | Smoke test, run 2 (determinism) | RTMPose | same command with `...\smoke\run2` |
 | CPU and GPU samples | RTMPose | add `--device cpu --frame-step 10 --sample-only` (and `--device cuda:0 ...`) with `...\smoke\cpu_sample` / `gpu_sample` |
 | Smoke checks and preliminary E1 | main | `.venv\Scripts\python.exe -B scripts\check_smoke.py` |
+| D-01 test frames, checks and inference | main / RTMPose | see "D-01: test inputs" in `docs/RECOGNITION.md` (`extract_frames.py` and `verify_frames.py --partition test --allow-test`; `run_rtmpose_test.py --allow-test`) |
 | Overlays | main | `.venv\Scripts\python.exe -B scripts\make_overlays.py` |
 | Tests | main | `.venv\Scripts\python.exe -B -m unittest discover -s tests -v` |
 

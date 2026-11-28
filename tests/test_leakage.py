@@ -53,7 +53,24 @@ class TestRuntimeLock(unittest.TestCase):
                 est_preprocess.prepare_estimated(vid, _common.DATA_ROOT, _common.POSE_DIR)
 
     def test_no_test_pose_outputs_exist(self):
-        self.assertFalse((_common.DATA_ROOT / "poses" / "rtmpose_m" / "test").exists())
+        """Before D-01: no test pose-output folder exists. After the authorised D-01 step (its
+        membership manifest exists): test outputs are only official test videos (plus run records), and
+        the training output folder holds no test-partition video."""
+        test_dir = _common.DATA_ROOT / "poses" / "rtmpose_m" / "test"
+        membership = _common.REPO_ROOT / "configs" / "inputs" / "release1-test-membership.json"
+        flags = labels.partition_flags(_common.DATA_ROOT)
+        train_outputs = {p.stem for p in _common.POSE_DIR.iterdir() if p.suffix in (".json", ".npz")
+                         and not p.name.startswith("run_")}
+        self.assertFalse({v for v in train_outputs if flags.get(v) != labels.TRAIN_FLAG})
+        if not membership.is_file():
+            self.assertFalse(test_dir.exists())
+            return
+        import json
+        official = set(json.loads(membership.read_text(encoding="utf-8"))["ids"])
+        if test_dir.exists():
+            stems = {p.stem for p in test_dir.iterdir() if p.is_file() and not p.name.startswith("run_")}
+            self.assertEqual(stems, official)                     # exactly the official members, complete
+            self.assertFalse(test_dir.with_name(test_dir.name + ".incomplete").exists())
 
     def test_split_disjoint_and_complete(self):
         fitting, validation = splits.load_split("fitting"), splits.load_split("validation")
