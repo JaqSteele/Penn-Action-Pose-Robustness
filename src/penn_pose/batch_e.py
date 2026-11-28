@@ -65,6 +65,8 @@ ALLOWED_PATHS = (
     "src/penn_pose/experiment.py",
     "src/penn_pose/batch_e.py",
     "docs/RECOGNITION.md",
+    "src/penn_pose/final_eval.py",           # final-evaluation module (freeze record, gates, evaluator)
+    "scripts/evaluate_test.py",              # final-evaluation command (the only evaluation route)
 )
 
 #: Unprotected documents that must be committed and unmodified when the gate runs; their SHA-256 is
@@ -320,16 +322,24 @@ def bootstrap_seed(config: Optional[dict] = None) -> int:
     return seed
 
 
+def _required_expected_ids(expected_ids) -> Sequence[str]:
+    if expected_ids is None or isinstance(expected_ids, (str, bytes)) or len(expected_ids) == 0:
+        raise ValueError("the official test identifiers (expected_ids) are required")
+    return expected_ids
+
+
 def checked_paired_comparison(gt_ids, gt_y, est_ids, est_y, preds_a: Mapping[int, np.ndarray],
                               preds_b: Mapping[int, np.ndarray], seed: int,
-                              n_resamples: int = bootstrap.N_RESAMPLES) -> dict:
-    """``bootstrap.paired_comparison`` after ``check_test_pairing`` (the seed is still explicit)."""
-    _, y = check_test_pairing(gt_ids, gt_y, est_ids, est_y)
+                              n_resamples: int = bootstrap.N_RESAMPLES, *, expected_ids: Sequence[str]) -> dict:
+    """``bootstrap.paired_comparison`` after ``check_test_pairing`` against the official identifiers
+    (mandatory; the seed is still explicit)."""
+    _, y = check_test_pairing(gt_ids, gt_y, est_ids, est_y, expected_ids=_required_expected_ids(expected_ids))
     return bootstrap.paired_comparison(y, preds_a, preds_b, seed=seed, n_resamples=n_resamples)
 
 
 def checked_condition_summary(gt_ids, gt_y, est_ids, est_y, preds: Mapping[int, np.ndarray], seed: int,
-                              n_resamples: int = bootstrap.N_RESAMPLES) -> dict:
-    """``bootstrap.condition_summary`` after ``check_test_pairing`` (the seed is still explicit)."""
-    _, y = check_test_pairing(gt_ids, gt_y, est_ids, est_y)
+                              n_resamples: int = bootstrap.N_RESAMPLES, *, expected_ids: Sequence[str]) -> dict:
+    """``bootstrap.condition_summary`` after ``check_test_pairing`` against the official identifiers
+    (mandatory; the seed is still explicit)."""
+    _, y = check_test_pairing(gt_ids, gt_y, est_ids, est_y, expected_ids=_required_expected_ids(expected_ids))
     return bootstrap.condition_summary(y, preds, seed=seed, n_resamples=n_resamples)

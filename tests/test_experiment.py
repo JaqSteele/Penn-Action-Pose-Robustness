@@ -247,6 +247,8 @@ class TestNoTestPartitionAccess(unittest.TestCase):
                 for m in ("model", "determinism", "training", "metrics", "selection", "bootstrap", "runs", "experiment",
                           "batch_e")]
     D2_FILES.append(_common.REPO_ROOT / "scripts" / "run_release1.py")
+    D2_FILES += [_common.REPO_ROOT / "src" / "penn_pose" / "final_eval.py",
+                 _common.REPO_ROOT / "scripts" / "evaluate_test.py"]
 
     def test_static(self):
         import re

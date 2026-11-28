@@ -52,7 +52,8 @@ SELECTION = "configs/recognition/release1-selection.json"
 STAGE_B = "configs/recognition/release1-stage-b.json"
 RECOGNITION = "docs/RECOGNITION.md"
 ALLOWED = ("docs/RESEARCH_PROTOCOL.md", "configs/recognition/release1.json", "src/penn_pose/bootstrap.py",
-           "src/penn_pose/experiment.py", "src/penn_pose/batch_e.py", RECOGNITION)
+           "src/penn_pose/experiment.py", "src/penn_pose/batch_e.py", RECOGNITION,
+           "src/penn_pose/final_eval.py", "scripts/evaluate_test.py")
 #: The allowed paths the protected-scope change rule can see (RECOGNITION.md is outside it).
 ALLOWED_PROTECTED = tuple(p for p in ALLOWED if p != RECOGNITION)
 
@@ -114,6 +115,8 @@ class TestGate(unittest.TestCase):
         self.write("configs/recognition/release1.json", '{"seed": 20261128}\n')
         self.write("src/penn_pose/bootstrap.py", "METHOD = 'linear'\n")
         self.write("src/penn_pose/batch_e.py", "GATE = True\n")
+        self.write("src/penn_pose/final_eval.py", "EVALUATOR = True\n")
+        self.write("scripts/evaluate_test.py", "print('evaluate')\n")
         self.write(RECOGNITION, "# Recognition (seed 20261128)\n")
         self.write("src/penn_pose/experiment.py", EXP_V1
                    .replace('"""Synthetic experiment module."""', '"""Synthetic experiment module (v0.15)."""')
@@ -462,14 +465,24 @@ class TestTestPairing(unittest.TestCase):
         ids = np.array([f"{i:04d}" for i in range(y.size)])
         a = {s: np.where(rng.random(y.size) < 0.8, y, 0) for s in (0, 1, 2)}
         b = {s: np.where(rng.random(y.size) < 0.6, y, 0) for s in (0, 1, 2)}
-        got = batch_e.checked_paired_comparison(ids, y, ids, y, a, b, seed=20261128, n_resamples=50)
+        official = tuple(ids.tolist())
+        got = batch_e.checked_paired_comparison(ids, y, ids, y, a, b, seed=20261128, n_resamples=50, expected_ids=official)
         self.assertEqual(got, bootstrap.paired_comparison(y, a, b, seed=20261128, n_resamples=50))
-        summary = batch_e.checked_condition_summary(ids, y, ids, y, a, seed=20261128, n_resamples=50)
+        summary = batch_e.checked_condition_summary(ids, y, ids, y, a, seed=20261128, n_resamples=50, expected_ids=official)
         self.assertEqual(summary, bootstrap.condition_summary(y, a, seed=20261128, n_resamples=50))
         with self.assertRaises(ValueError):
-            batch_e.checked_paired_comparison(ids, y, ids[::-1], y[::-1], a, b, seed=20261128, n_resamples=50)
+            batch_e.checked_paired_comparison(ids, y, ids[::-1], y[::-1], a, b, seed=20261128, n_resamples=50,
+                                              expected_ids=official)
         with self.assertRaises(TypeError):                                 # still no default seed
-            batch_e.checked_paired_comparison(ids, y, ids, y, a, b)
+            batch_e.checked_paired_comparison(ids, y, ids, y, a, b, expected_ids=official)
+        for fn, extra in ((batch_e.checked_paired_comparison, (a, b)), (batch_e.checked_condition_summary, (a,))):
+            with self.assertRaises(TypeError):                             # official identifiers are mandatory
+                fn(ids, y, ids, y, *extra, seed=1, n_resamples=50)
+            for bad in (None, (), [], "0000"):
+                with self.assertRaises(ValueError):
+                    fn(ids, y, ids, y, *extra, seed=1, n_resamples=50, expected_ids=bad)
+            with self.assertRaises(ValueError):                            # IDs differ from the official list
+                fn(ids, y, ids, y, *extra, seed=1, n_resamples=50, expected_ids=official[:-1] + ("9999",))
 
     def test_bootstrap_seed_from_configuration(self):
         cfg = ex.load_config()
