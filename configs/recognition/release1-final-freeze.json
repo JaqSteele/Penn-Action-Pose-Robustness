@@ -1,0 +1,154 @@
+{
+  "record": "Release 1.0 Batch E freeze record (protocol v0.15, Section 9.5.9)",
+  "schema": 2,
+  "created_utc": "2026-11-28T15:56:21+00:00",
+  "protocol": "v0.16",
+  "batch_e_identity": {
+    "rule": "protocol v0.15 Section 9.5.9",
+    "batch_e_code": {
+      "commit": "77761c72479cdaf1eeb94683e45cc36a63952eb4",
+      "protected_paths": [
+        "src",
+        "scripts",
+        "configs/recognition/release1.json",
+        "configs/inputs/release1-cache.json",
+        "configs/splits",
+        "requirements.txt",
+        "docs/RESEARCH_PROTOCOL.md"
+      ],
+      "protected_tree_sha256": "b68cec8d98d52f3991fb57cb6f5862d04a764227fbb61e0da6ecfdc5492e2c4c"
+    },
+    "training_commit": "5f2c9daa58ab6705cd654d2f9d663db1bbb159f8",
+    "training_protected_tree_sha256": "5af6d7dbf493ba4f5e8462b37be9d66f35f23c7fc159699201733241fa37af02",
+    "stage_b_commit": "0f69d2112141dc09733214f37249781386877471",
+    "changed_protected_paths": [
+      "configs/recognition/release1.json",
+      "docs/RESEARCH_PROTOCOL.md",
+      "scripts/d01_test_inputs.py",
+      "scripts/evaluate_test.py",
+      "scripts/run_rtmpose_test.py",
+      "src/penn_pose/batch_e.py",
+      "src/penn_pose/bootstrap.py",
+      "src/penn_pose/experiment.py",
+      "src/penn_pose/final_eval.py",
+      "src/penn_pose/test_inputs.py"
+    ],
+    "frozen_records_sha256": {
+      "configs/recognition/release1-device.json": "3d607642b6ec29c058453c19419fc9c1456c674ec94d8de699023971b23564da",
+      "configs/recognition/release1-selection.json": "9fc2ebfde25d0e747315734e88ca3a7f75739bd7cd1382c68a3d59e94f3e94a7",
+      "configs/recognition/release1-stage-a-c2.json": "02d291a683a3b5fbeb13d7e9100d8020d5dd3fb7d3a06ffccaf83054c865e803",
+      "configs/recognition/release1-stage-a-c3.json": "7aab8b092250b1494e234ab7feca502edf228ff8c58dd0f72347db10b15371e7",
+      "configs/recognition/release1-stage-b.json": "a6c553fe18957e19cb76e208e20629cafedcd646f5e980ba5a3448ebc4d9ff80"
+    },
+    "controlled_documents_sha256": {
+      "docs/RECOGNITION.md": "042c7981a24002da6debcd9c91aacd2843a51b3a77c6799b6e1e90daf19f7511"
+    },
+    "protocol": "v0.16"
+  },
+  "configuration": {
+    "path": "configs/recognition/release1.json",
+    "sha256": "143624bef95042cb318ae57021e589ff97209f0dead97155ad75ab2d99f003a5"
+  },
+  "bootstrap": {
+    "seed": 20261128,
+    "n_resamples": 10000,
+    "sd_ddof": 1,
+    "percentile_method": "linear"
+  },
+  "stage_b": {
+    "record_path": "configs/recognition/release1-stage-b.json",
+    "record_sha256": "a6c553fe18957e19cb76e208e20629cafedcd646f5e980ba5a3448ebc4d9ff80",
+    "final_state_sha256": {
+      "C1": {
+        "0": "01c2a26517172d804882af0fe8763fdc9c42a5c65f17e01aa9e12c4d7584cd80",
+        "1": "8c223029ecb59db8a75d796571728561cce7ee87b1eabd6e086787533f2ffa2c",
+        "2": "943ff7af0814fc46783759895f7bb402614e176e596c48c3f728b4ef448124c8"
+      },
+      "C3": {
+        "0": "21c0432aba991026d8ad31213133d163355462e751dd1e1cc83d7d456a6ae734",
+        "1": "43ed172419627a42716fa03b0b1b24fcfe3d8c12843c700f18349417f3739168",
+        "2": "2a8b9af1ca29563290dc49fa73337f45ac31749c99924e1623282ef5d09ea6d1"
+      }
+    },
+    "majority_class": {
+      "index": 3,
+      "name": "bowl"
+    }
+  },
+  "test_membership": {
+    "path": "configs/inputs/release1-test-membership.json",
+    "sha256": "177d2af2981685baae56739a09da163b4518314db29f2e4252db4b06bbbe2552",
+    "ids_sha256": "91bf4a94949c532807794c0fb6728bfa0666d9e04a2dad6b5a0218fa06d30480",
+    "n_videos": 1068
+  },
+  "test_inputs": {
+    "record_path": "configs/inputs/release1-test-cache.json",
+    "record_sha256": "abdb124bbfe459c039572a0754137067d3a935a580d8f3af4c9dd417b0db1f2f",
+    "manifest_sha256": "d402a65f07f7483d4fd529413baa1ee736fca837a8393f989cbc7963dec6fbd0",
+    "files": {
+      "gt_test.npz": "fa84a32f612b06e3440dc95410b062a73e01fa731577f1f084a7a47c643849b5",
+      "est_test.npz": "7e61f78eb074b409032eb9ca6feb65112595a0a150fe825acce7400d20fcaf23",
+      "class_map.json": "306d2d87850ae9dc5c68a5c93a38e411058b5e714432360dff927f083d6067cd",
+      "build_report.json": "b8a80e3ee417863a1a3956d8e46ef8efd5af6996c5bde8ad5e286f44de2d49e2"
+    },
+    "ids_sha256": "91bf4a94949c532807794c0fb6728bfa0666d9e04a2dad6b5a0218fa06d30480",
+    "labels_sha256": "6de1b8338f1a51b7d7fe02cb7318752a64a6d001a1820da2e3d1a26f7e6039c1",
+    "membership_sha256": "177d2af2981685baae56739a09da163b4518314db29f2e4252db4b06bbbe2552",
+    "n_videos": 1068
+  },
+  "provenance": {
+    "protocol": "v0.16",
+    "environment": {
+      "device": "cuda:0",
+      "device_type": "cuda",
+      "device_name": "NVIDIA GeForce RTX 3060 Ti",
+      "python": "3.11.9",
+      "torch": "2.15.0+cu134",
+      "cuda": "13.4",
+      "cudnn": 92600,
+      "numpy": "2.4.6",
+      "scipy": "1.17.1",
+      "scikit_learn": "1.9.1",
+      "platform": "Windows-10-10.0.26300-SP0",
+      "processor": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+      "settings": {
+        "deterministic_algorithms": true,
+        "deterministic_warn_only": false,
+        "cudnn_deterministic": true,
+        "cudnn_benchmark": false,
+        "cudnn_allow_tf32": false,
+        "matmul_allow_tf32": false,
+        "float32_matmul_precision": "highest",
+        "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+        "num_threads": 6,
+        "num_interop_threads": 6,
+        "data_loader_workers": 0,
+        "dtype": "float32"
+      }
+    },
+    "git": {
+      "commit": "77761c72479cdaf1eeb94683e45cc36a63952eb4",
+      "dirty": false,
+      "changes": []
+    },
+    "code": {
+      "commit": "77761c72479cdaf1eeb94683e45cc36a63952eb4",
+      "protected_paths": [
+        "src",
+        "scripts",
+        "configs/recognition/release1.json",
+        "configs/inputs/release1-cache.json",
+        "configs/splits",
+        "requirements.txt",
+        "docs/RESEARCH_PROTOCOL.md"
+      ],
+      "protected_tree_sha256": "b68cec8d98d52f3991fb57cb6f5862d04a764227fbb61e0da6ecfdc5492e2c4c"
+    },
+    "device_record_sha256": "3d607642b6ec29c058453c19419fc9c1456c674ec94d8de699023971b23564da",
+    "split_sha256": {
+      "validation": "9863e3a89640cdc76861e310a11527d3748e379f15910a1ce166d0468b0d5828",
+      "fitting": "b84e4fdab0772dd1430df33a1c62bd6f217d6661ca7ab444beadd3e0bcdbed55"
+    },
+    "inputs_record_sha256": "eb36ec84199bc35b526aa89be0c129555ca9815d2510f05c0d07ea59aeddfd82"
+  }
+}
