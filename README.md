@@ -2,7 +2,7 @@
 
 A controlled empirical study of how pose-estimation error affects downstream skeleton-based human action recognition, using the Penn Action dataset and RTMPose-M. It proposes no new architecture.
 
-**Status: Release 1.0 complete.** The pre-registered protocol (v0.16) was followed through model selection, final training, a single frozen held-out evaluation, and exploratory post-hoc analyses. The full write-up is [`docs/RESULTS.md`](docs/RESULTS.md).
+**Status: Release 1.0.1** (documentation update; code, data processing and results are unchanged from Release 1.0). The protocol (v0.16) was pre-specified and committed before the test evaluation, then followed through model selection, final training, a single frozen held-out evaluation and exploratory post-hoc analyses. Full write-up: [`docs/RESULTS.md`](docs/RESULTS.md). Protocol status and departures: [`docs/PROTOCOL_STATUS.md`](docs/PROTOCOL_STATUS.md).
 
 ## Research question
 
@@ -35,13 +35,19 @@ The confirmatory results come from the held-out test set (1,068 videos), with ma
 | Macro-F1 (95% CI) | 0.9254 [0.9105, 0.9399] | 0.9449 [0.9330, 0.9560] | 0.9714 [0.9623, 0.9797] |
 | Accuracy | 0.9307 | 0.9473 | 0.9719 |
 
-- **H2 (C3 vs C2): supported.** Training on estimated poses improved recognition on estimated test poses: macro-F1 difference **+0.0264**, 95% CI [0.0170, 0.0364], positive for every seed.
-- **H1 (C1 vs C2): not supported, with a reversed result.** Ground-truth-trained models scored *lower* on ground-truth than on estimated test poses: **−0.0196**, 95% CI [−0.0343, −0.0051].
-- **Exploratory (post hoc):** the reversal concentrates in 95 test videos with many invisible-joint annotations that lie far from the estimated poses. There, C1 accuracy is 0.611 against C2's 0.912. This points to properties of the annotations at invisible joints, not to estimated poses being more accurate; correctness at invisible joints cannot be measured.
+The intervals cover the sampling of test videos with the three trained models held fixed. They do not include variation between training seeds, which three seeds cannot estimate reliably.
+
+- **H2 (C3 vs C2): supported.** Training on estimated poses improved recognition on estimated test poses: macro-F1 difference **+0.0264**, 95% CI [0.0170, 0.0364]. It was positive for every seed, and each seed's own interval excludes zero.
+- **H1 (C1 vs C2): not supported; the difference was reversed.** Ground-truth-trained models scored *lower* on ground-truth than on estimated test poses: **−0.0196**, 95% CI [−0.0343, −0.0051]. All three seeds were negative, but seed 1's own interval includes zero.
+- **Exploratory (post hoc):** the reversal is concentrated in 95 test videos (8.9%) where many invisible-joint annotations lie far from the estimated poses. There, C1 accuracy is 0.611 against C2's 0.912. In the other test videos C1 is level with or ahead of C2, as it also was on the validation subset. Distant invisible-joint annotations are more than twice as common in the test split as in the training data, and the rule that keeps them was fixed before any model was trained. This suggests an annotation artefact rather than more accurate estimates, but it is not established. Correctness at invisible joints cannot be measured, and because these videos were selected by disagreement between ground truth and estimates, only the direction of the difference there is informative ([`docs/RESULTS.md`](docs/RESULTS.md), Section 4).
 - **Pose error (descriptive):** RTMPose-M on the test set gives PCK@0.05 = 0.896 and PCK@0.10 = 0.975 (thresholds as fractions of the per-video box diagonal), with 3 invalid estimates among 700,772 eligible joint instances. Hips have the largest error, possibly partly due to differences in landmark definition.
 - **H6 (exploratory):** error is not uniform across joints (descriptively supported). An association between particular joint errors and class-level recognition changes is inconclusive.
 
 All limitations (single dataset and estimator, oracle boxes, three seeds, annotation uncertainty, post-hoc analyses, small validation subset) are discussed in [`docs/RESULTS.md`](docs/RESULTS.md).
+
+## Relation to prior work
+
+Earlier studies found recognition from annotated joints ahead of recognition from estimated joints (Jhuang et al., 2013), including on Penn Action (Liu et al., 2024). Training on estimated poses, as in H2, is standard practice (Yan et al., 2018; Duan et al., 2022). The H1 reversal here, obtained with a strong top-down estimator and oracle boxes, differs from the earlier Penn Action result; [`docs/RESULTS.md`](docs/RESULTS.md), Section 8 discusses why and what this study does not show.
 
 ## What is and is not in this repository
 
@@ -92,6 +98,10 @@ Tests: `.venv\Scripts\python.exe -B -m unittest discover -s tests`. Tests that n
 - `results/`: aggregate tables and figures.
 - `docs/`: protocol, implementation notes, results and publication notes.
 - `tests/`: unit and integrity tests.
+
+## Use of AI tools
+
+I used AI tools during this project. Claude (Anthropic) assisted with implementation, debugging and documentation. Claude also helped me examine methodological choices, give feedback and review the research. I directed the project, made the final research decisions, ran all experiments on my own PC and reviewed the outputs, supported by automated tests and checks developed with AI assistance. I take responsibility for the methodology, results and conclusions. References in the project history to an "independent methodological review" (protocol v0.2) and an "independent audit" (`docs/RECOGNITION.md`) mean my own review with AI-assisted feedback; there was no external human expert review.
 
 ## Citation and acknowledgements
 

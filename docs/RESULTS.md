@@ -1,8 +1,9 @@
 # Results and discussion: Release 1.0
 
+**Revision:** Release 1.0.1 clarifies wording and adds two interpretive caveats and Section 8 (relation to prior work). No results have changed. Protocol status and departures: `docs/PROTOCOL_STATUS.md`.
 **Study:** Penn Action: Pose Estimation Robustness in Human Action Recognition
 **Protocol:** `docs/RESEARCH_PROTOCOL.md`, v0.16 (authoritative for every definition used here)
-**Final evaluation:** one frozen run (Batch E) at commit `e59f34e`; aggregate record `configs/recognition/release1-final-evaluation.json`
+**Final evaluation:** one frozen run (Batch E), bound by the [freeze record](https://github.com/JaqSteele/Penn-Action-Pose-Robustness/blob/e59f34e66d7b4b7fe240651274e61996542aad1b/configs/recognition/release1-final-freeze.json); aggregate record `configs/recognition/release1-final-evaluation.json`
 **Post-hoc analyses:** `analysis/release1_posthoc.py`, `analysis/release1_posthoc_invisible.py`; aggregate outputs in `results/`
 
 This document separates two kinds of evidence. **Confirmatory results** (Section 3) are the two planned comparisons, H1 and H2, evaluated once on the held-out test partition with every setting frozen in advance. **Exploratory, post-hoc results** (Sections 4–6) were produced after the final evaluation, to understand it. They did not influence any modelling, preprocessing or selection decision, and they should be read as descriptive and hypothesis-generating.
@@ -44,7 +45,7 @@ This document separates two kinds of evidence. **Confirmatory results** (Section
 - **Intervals and seeds:** 95% intervals and Bonferroni-adjusted 97.5% intervals for the two planned comparisons; seed variation is reported separately (sample SD).
 - **Scope of the intervals:** they reflect test-set sampling with the three trained models held fixed, not training-seed uncertainty (Section 10.7).
 
-**Integrity.** The test partition was untouched until the evaluation code, statistical conventions (D-45–D-47), test inputs (D-01) and Stage B models were committed and bound in a freeze record. The final evaluation ran once, and every reported metric was independently recomputed from the saved predictions.
+**Integrity.** The test partition was untouched until the evaluation code, statistical conventions (D-45–D-47), test inputs (D-01) and Stage B models were committed and bound in a freeze record. The final evaluation ran once, and every reported metric was recomputed from the saved predictions as a verification check.
 
 ---
 
@@ -174,12 +175,14 @@ The most plausible account consistent with these observations is a **ground-trut
 - **The artefact:** the test annotations contain more invisible-joint coordinates that disagree strongly with the visible pose evidence the estimator uses.
 - **The mechanism:** models trained on ground truth encountered such coordinates less often in training, and misclassify videos dominated by them, whereas the estimated inputs place those joints consistently with the visible body.
 - **Anticipated by the protocol:** it expected retained invisible coordinates to affect C1 versus C2 (Section 5.5.3, "Remaining limitation"), although it expected them to widen the difference rather than reverse it.
+- **Fixed in advance:** the rule that retains these coordinates (D-07b, Option A) was fixed in protocol v0.9, before any pose inference, model training or result.
 
 This account is **not established**:
 1. **Correctness can't be measured.** It cannot be determined whether the annotations or the estimates are correct at invisible joints, because invisible joints have no reliable ground truth (Section 5.5). The analysis shows *disagreement*, not error on either side, and RTMPose is not treated here as more accurate than the annotations.
 2. **Post-hoc design.** The analysis is post hoc and correlational, and its cut-offs were chosen after inspecting the results.
 3. **No intervention.** No intervention was made: the frozen design was not altered, and no model was retrained with a different treatment of invisible coordinates. Doing so would require a protocol amendment and is left as future work.
 4. **Action confounding.** Action class, viewpoint, occlusion and the annotation properties are confounded, so the concentration by action may reflect any of them.
+5. **Selection on disagreement.** The strata are defined by the distance between ground-truth and estimated coordinates, which is exactly where the C1 and C2 test inputs differ. Differences between C1 and C2 are therefore expected to concentrate in these videos by construction. What the analysis adds is the direction of the difference there (C2 above C1), and that the disagreement lies at retained invisible joints.
 
 ---
 
@@ -232,7 +235,7 @@ Figure: `results/figures/posthoc_per_joint_error_test.png`. Table: `results/tabl
 
 **Part 2, "per-class performance changes are associated with errors in particular joints": inconclusive, and confounded.**
 - **The confound:** the per-class change from C1 to C2 is dominated by the ground-truth input properties described in Section 4, not by estimation error at measurable joints.
-- **Weak evidence:** a provisional class-level analysis (Spearman correlation across the 15 classes between per-joint median error and the change in per-class F1) gives coefficients between −0.09 and +0.54 for C2 − C1 and between −0.33 and +0.25 for C3 − C1. These come from n = 15 classes, 24 coefficients and no multiplicity adjustment.
+- **Weak evidence:** a provisional class-level analysis, whose method was chosen after the final evaluation rather than specified in the protocol (Spearman correlation across the 15 classes between per-joint median error and the change in per-class F1) gives coefficients between −0.09 and +0.54 for C2 − C1 and between −0.33 and +0.25 for C3 − C1. These come from n = 15 classes, 24 coefficients and no multiplicity adjustment.
 - **Conclusion:** no reliable association between errors in particular joints and class-level recognition changes is claimed. Any association would in any case be correlational, not causal (protocol Section 2.2).
 
 Table: `results/tables/posthoc_h6_exploratory_test.csv`.
@@ -279,7 +282,31 @@ Table: `results/tables/posthoc_h6_exploratory_test.csv`.
 
 ### 7.5 Future work
 
-- **Invisible joints:** a pre-registered sensitivity analysis of how invisible ground-truth joints are represented (for example masking or reconstruction), requiring a protocol amendment and retraining.
+- **Invisible joints:** a pre-specified sensitivity analysis of how invisible ground-truth joints are represented (for example masking or reconstruction), requiring a protocol amendment and retraining.
 - **Deferred conditions:** C4 and C5 (controlled corruption), and additional recogniser families (H5).
 - **Detection error:** a detector-based pipeline without oracle boxes.
 - **Landmark correspondence:** a per-joint landmark-correspondence study between Penn Action and COCO definitions.
+
+---
+
+## 8. Relation to prior work
+
+I added this section in Release 1.0.1, after the results were known. It did not influence the design or analysis.
+
+**Annotated versus estimated poses.** On J-HMDB, Jhuang et al. (2013) found pose features from annotated joints far ahead of a dense-trajectory baseline (76.0% against 56.6%). Features from estimated joints were much weaker (54.1% on the sub-J-HMDB subset, with an estimator of about 22% pose accuracy) but still beat the baseline there (46.0%). Gaussian noise added to the annotated joints cost under 2 percentage points. Yao et al. (2011) similarly found pose features on the TUM Kitchen dataset robust to synthetic noise added at test time, up to about 100 mm. Both studies used estimators far weaker than current ones, and their noise experiments used synthetic perturbations rather than real estimation error.
+
+**Estimated poses as standard input.** Skeleton-based recognisers are now routinely trained and evaluated on estimated poses, for example OpenPose skeletons on Kinetics in ST-GCN (Yan et al., 2018). PoseC3D (Duan et al., 2022) reports that estimated 2D keypoints outperformed sensor-captured 3D skeletons on NTU RGB+D 60 with the same recogniser (91.9% against 89.4%), that estimator quality mattered less in a top-down pipeline, and that graph-convolutional recognisers are sensitive to small coordinate perturbations. The H2 result, that matching the pose source between training and testing helps, is consistent with this practice rather than new.
+
+**The closest comparison on Penn Action.** Liu et al. (2024) report that a recogniser trained on Penn Action's annotated skeletons reached 90.54% top-1 accuracy, while one trained and tested on PifPaf estimates (ResNet-152 backbone), without their distillation method, reached 83.43%. That is the opposite of the C1 versus C3 ordering here. The studies differ in the estimator (bottom-up PifPaf versus top-down RTMPose-M with oracle boxes), the recogniser, the metric and possibly preprocessing, such as how invisible joints are represented. My results suggest that with a strong top-down estimator, the properties of annotations at invisible joints can matter as much as estimation error; they do not show that this holds beyond this setting.
+
+**Incomplete and occluded skeletons.** Work on missing or occluded joints, such as RA-GCN (Song et al., 2021), treats incomplete skeletons as a recognition problem. This study points to a related but different issue: coordinates for invisible joints may be present but unreliable, and how they are represented is a design choice with measurable effects (Section 4).
+
+### References
+
+- Duan, H., Zhao, Y., Chen, K., Lin, D., & Dai, B. (2022). Revisiting skeleton-based action recognition. In *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)*, pp. 2969–2978.
+- Jhuang, H., Gall, J., Zuffi, S., Schmid, C., & Black, M. J. (2013). Towards understanding action recognition. In *Proceedings of the IEEE International Conference on Computer Vision (ICCV)*.
+- Liu, C., Jiang, Y., Du, C., & Li, Z. (2024). Enhancing action recognition from low-quality skeleton data via part-level knowledge distillation. *Signal Processing*, 221, 109486. https://doi.org/10.1016/j.sigpro.2024.109486
+- Song, Y.-F., Zhang, Z., Shan, C., & Wang, L. (2021). Richly activated graph convolutional network for robust skeleton-based action recognition. *IEEE Transactions on Circuits and Systems for Video Technology*, 31(5), 1915–1925. https://doi.org/10.1109/TCSVT.2020.3015051
+- Yan, S., Xiong, Y., & Lin, D. (2018). Spatial temporal graph convolutional networks for skeleton-based action recognition. In *Proceedings of the AAAI Conference on Artificial Intelligence*, 32. https://doi.org/10.1609/aaai.v32i1.12328
+- Yao, A., Gall, J., Fanelli, G., & Van Gool, L. (2011). Does human action recognition benefit from pose estimation? In *Proceedings of the British Machine Vision Conference (BMVC)*, pp. 67.1–67.11. BMVA Press. https://doi.org/10.5244/C.25.67
+- Zhang, W., Zhu, M., & Derpanis, K. G. (2013). From actemes to action: A strongly-supervised representation for detailed action understanding. In *Proceedings of the IEEE International Conference on Computer Vision (ICCV)*, pp. 2248–2255.
