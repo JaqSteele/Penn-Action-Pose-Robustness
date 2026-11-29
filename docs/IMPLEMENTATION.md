@@ -2,7 +2,9 @@
 
 This document explains how the code implements the research protocol (`docs/RESEARCH_PROTOCOL.md`, now v0.16; this document was written under v0.11). The protocol is authoritative: if the two ever disagree, the protocol wins and the code must be fixed.
 
-**Status:**
+**Current status (note added in Release 1.0.2):** the later stages are complete: full training-partition inference (`docs/INFERENCE.md`); recogniser inputs, training and model selection, the D-01 test inputs and the single final evaluation (`docs/RECOGNITION.md`); and the results and post-hoc analyses (`docs/RESULTS.md`). This document still describes Batches B–C as written; the modules added later are described in `docs/RECOGNITION.md`.
+
+**Status when written (Batches B–C):**
 - **Batch B:** foundations.
 - **Batch C:** frame extraction and checks, plus the RTMPose pipeline and its five-video smoke test (see `docs/INFERENCE.md`).
 - **Not yet done:** full training-partition inference, recognition models and experiments.
@@ -49,7 +51,7 @@ Tests that need the dataset are skipped automatically if `labels/` is not found.
 
 - **Partition first.** `labels.read_partition_flag` reads **only** a file's `train` variable. Every other loader checks this flag first.
 - **Blocked by default.** `labels.load_video` raises `TestPartitionAccessError` for a test-partition video unless the caller passes `allow_test=True`. Listing the `test` or `all` partitions needs the same opt-in.
-- **Reserved opt-in.** `allow_test=True` is reserved for the final, frozen evaluation (Section 9.5.7). No code in this batch uses it.
+- **Reserved opt-in.** `allow_test=True` is reserved for the final, frozen evaluation (Section 9.5.7). No code in this batch uses it. *(Release 1.0.2 note: test-partition access was later used for the D-01 test inputs, the final evaluation and the post-hoc analyses; see `docs/RECOGNITION.md` and `docs/RESULTS.md`.)*
 - **What touches test files at all:** reading the `train` flag, to know which videos are in the test partition; and hashing file bytes, for the integrity check. No other field of a test-partition file is read.
 
 ## Joint order (protocol v0.12, Section 6.2)

@@ -1,8 +1,16 @@
 # Pose Estimation Setup: RTMPose-M
 
-**Status:** software environment installed and smoke-tested. **Not validated on Penn Action.**
+**Status at setup:** software environment installed and smoke-tested. **Not validated on Penn Action.**
 **Recorded:** 2026-11-25
 **Related:** [`environments/rtmpose/`](../environments/rtmpose/README.md) (environment), [`configs/pose/rtmpose_m.yaml`](../configs/pose/rtmpose_m.yaml) (settings), [`RESEARCH_PROTOCOL.md`](RESEARCH_PROTOCOL.md) (methodology)
+
+> **Current status (note added in Release 1.0.2).** This document records the setup stage and is kept as written. Since then:
+> - the settings proposed in `configs/pose/rtmpose_m.yaml` (`proposed_freeze`, now `status: adopted`) were adopted and frozen in protocol v0.11 (D-03, D-04) and used for all training and test inference. They differ from some of the setup-stage defaults in Section 4: for example, deterministic cuDNN and no TF32;
+> - invalid-keypoint imputation was completed under D-34b (protocol v0.13);
+> - the 17-to-12 joint mapping was implemented in `src/penn_pose/mapping.py` (protocol v0.12);
+> - RTMPose-M accuracy on Penn Action was measured on the test partition and the validation subset (`docs/RESULTS.md`, Section 5).
+>
+> Labels below such as "not yet frozen", "[PROPOSED]" and "not yet implemented" describe the setup stage.
 
 > **Scope of this document.** It records *which* estimator is installed, *how* it is configured, and *that* the software works. The smoke tests described here verify software functionality only. They do **not** measure pose-estimation accuracy on Penn Action, and they must not be cited as evidence of research accuracy. The estimator choice and inference settings are resolved in the research protocol (D-03 and D-04, protocol v0.11, Section 5.1). The `proposed_freeze` status fields in `configs/pose/rtmpose_m.yaml` have not yet been updated to match; that requires a separate, approved configuration change. Bounding-box validity, fallback and crop settings are resolved under D-05 (protocol v0.8, amended in v0.9). Handling of invalid keypoints is resolved in part under D-34a (protocol v0.10, Section 5.5.4); the fallback imputation steps remain provisional under D-34b.
 
@@ -13,7 +21,7 @@
 | **[SOURCE]** | Read from the official config or the installed MMPose 1.3.2 source code |
 | **[EXECUTED]** | Confirmed by running code in the RTMPose environment |
 | **[REPORTED]** | From the official model zoo or paper, not re-measured here |
-| **[PROPOSED]** | A recommended setting that still needs formal approval |
+| **[PROPOSED]** | A recommended setting that still needed formal approval at setup (since adopted; see the status note above) |
 
 ---
 
@@ -68,7 +76,7 @@ During setup, a separately obtained copy of these two files was used, stored out
 
 The checkpoint is **not** stored in or distributed through this repository. `*.pth` and `checkpoints/*` are excluded by `.gitignore`.
 
-## 4. Current default inference settings (verified, not yet frozen)
+## 4. Default inference settings at setup (verified, not yet frozen at the time)
 
 These are the values the official MMPose pipeline uses **today**. Verifying them establishes what the estimator currently does. It is **not** a decision to keep them: the proposed settings to freeze are listed separately in `configs/pose/rtmpose_m.yaml` (`proposed_freeze`) and await formal approval.
 
@@ -158,7 +166,7 @@ The test photograph and its overlay are kept outside the repository and are **no
 
 The model outputs the **17 COCO keypoints** in this order [EXECUTED]: 0 nose, 1 left eye, 2 right eye, 3 left ear, 4 right ear, 5 left shoulder, 6 right shoulder, 7 left elbow, 8 right elbow, 9 left wrist, 10 right wrist, 11 left hip, 12 right hip, 13 left knee, 14 right knee, 15 left ankle, 16 right ankle.
 
-The primary research analysis uses **12 joints** (shoulders, elbows, wrists, hips, knees, ankles), as defined in `RESEARCH_PROTOCOL.md` §6. That 17-to-12 mapping is a **separate component that is not yet implemented**.
+The primary research analysis uses **12 joints** (shoulders, elbows, wrists, hips, knees, ankles), as defined in `RESEARCH_PROTOCOL.md` §6. That 17-to-12 mapping is a **separate component that is not yet implemented**. *(Release 1.0.2 note: later implemented in `src/penn_pose/mapping.py`, protocol v0.12.)*
 
 **Left/right convention (D-09): resolved in protocol v0.4.** Penn Action columns labelled LEFT hold the subject's anatomical RIGHT, so every left/right pair is **swapped** when mapping Penn Action to these COCO keypoints. The evidence and limitations are in `RESEARCH_PROTOCOL.md` §6.4. The decision rests on Penn Action annotations and frames, not on RTMPose output. RTMPose's own side convention is *assumed* to be anatomical. That assumption is consistent with one test photograph, where the subject faces the camera and the model's `left_wrist` appeared on the image's right side, but it has not been verified beyond that.
 

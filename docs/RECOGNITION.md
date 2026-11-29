@@ -2,7 +2,9 @@
 
 This document covers Batch D1: building the Release 1.0 recogniser inputs for the **training partition** from ground-truth poses and RTMPose-M estimates. The protocol (`docs/RESEARCH_PROTOCOL.md`, now v0.16; D1 was built under v0.13) is authoritative; if this document and the protocol disagree, the protocol wins.
 
-**Scope.** D1 covers preprocessing and dataset construction only: no model, no training, no model selection and no metrics. It does not access the test partition.
+**Current status (note added in Release 1.0.2):** this document grew batch by batch, from the D1 recogniser inputs through training (Stage A, selection and Stage B), the D-01 test inputs and the final-evaluation pathway. All of these stages are complete. The final evaluation (Batch E) was authorised through the [freeze record](https://github.com/JaqSteele/Penn-Action-Pose-Robustness/blob/e59f34e66d7b4b7fe240651274e61996542aad1b/configs/recognition/release1-final-freeze.json) and run once ([evaluation record](https://github.com/JaqSteele/Penn-Action-Pose-Robustness/blob/0374b6ce2b36b98702a900dc0673e33a7cc82955/configs/recognition/release1-final-evaluation.json)); the results are in `docs/RESULTS.md`. The pose-estimation error analysis and H6 were carried out afterwards as separate exploratory analyses (`analysis/`; `docs/RESULTS.md`, Sections 5 and 6), not within the evaluator. Where a section below describes a stage as pending, outstanding or not authorised, it records the state when that section was written.
+
+**Original D1 scope (when written).** D1 covers preprocessing and dataset construction only: no model, no training, no model selection and no metrics. It does not access the test partition.
 
 ## Pipeline
 
@@ -205,7 +207,9 @@ The NumPy, SciPy, scikit-learn and Python versions and the overall dirty flag ar
 
 **Training-only metrics.** The per-epoch training loss is the epoch-level class-weighted mean of the per-video losses, sum(w_i l_i) / sum(w_i), so the smaller last batch counts by its weight. The training accuracy is the proportion of training videos whose training-mode prediction was correct during the epoch. These metrics are logged and compared in the qualification; selection never uses them.
 
-## Final evaluation (Batch E): not authorised
+## Final evaluation (Batch E)
+
+*Release 1.0.2 note: this section was written at the preparation stage, before the final evaluation was authorised, and is kept as written. The evaluation was later authorised through the freeze record and run once (see the status note at the top of this document).*
 
 `src/penn_pose/final_eval.py` and `scripts/evaluate_test.py` are **preparation infrastructure for the final-evaluation pathway of protocol v0.15, Section 9.5.9. They are not an authorised or complete evaluation system.** They have not been run on Penn Action test data and cannot be:
 
@@ -213,7 +217,7 @@ The NumPy, SciPy, scikit-learn and Python versions and the overall dirty flag ar
 - **Test inputs are bound to committed provenance (D-01).** `final_eval.load_test_inputs` goes only through `test_inputs.load_for_final_evaluation` with the fixed paths. It refuses unless `configs/inputs/release1-test-membership.json` and `configs/inputs/release1-test-cache.json` are committed and unmodified, every cache file matches the record's SHA-256, the identifiers and labels match the membership manifest and the record (`ids_sha256`, `labels_sha256`), and an exact rebuild from the label files and the RTMPose outputs with the frozen preprocessing reproduces the cache. Files are loaded without pickle from the same bytes that were hashed. The freeze record (schema 2) binds the test-input record's identity, and `gate_test_inputs` checks it before loading.
 - **Fixed paths only.** The public entry points are `evaluate(allow_test=...)` and `create_freeze_record()`. They take no path, loader or data arguments; the paths are module constants (`FREEZE_RECORD`, `RESULTS_RECORD`, `MEMBERSHIP_MANIFEST`, `CONFIG_PATH`, `RECORDS_DIR`, `OUT_ROOT`), and the command line and the Python entry point run the same gates.
 - **Scope of the safeguards.** They guard against ordinary mistakes: wrong files, wrong identifiers, accidental mutation or substitution. They do not and cannot prevent deliberate arbitrary Python execution or memory-level tampering.
-- **Scope of the evaluator.** Implemented: the planned H1 (C1 vs C2) and H2 (C3 vs C2) comparisons, per-condition summaries, per-seed per-class results and the majority baseline. **Not implemented and outstanding, pending a separate methodological decision:** the pose-estimation error analysis of protocol Section 5.4, the per-joint pose-error analysis, and H6. They are neither abandoned nor part of the current evaluator.
+- **Scope of the evaluator.** Implemented: the planned H1 (C1 vs C2) and H2 (C3 vs C2) comparisons, per-condition summaries, per-seed per-class results and the majority baseline. **Not implemented and outstanding, pending a separate methodological decision:** the pose-estimation error analysis of protocol Section 5.4, the per-joint pose-error analysis, and H6. They are neither abandoned nor part of the current evaluator. *(Release 1.0.2 note: they were later carried out as separate exploratory analyses after the final evaluation; see `docs/RESULTS.md`, Sections 5 and 6.)*
 
 Three phases are kept separate, each needing its own approval:
 
@@ -254,7 +258,7 @@ Three phases are kept separate, each needing its own approval:
 - **Membership:** identifiers whose label file has `train` = -1, after every label file is checked against `manifests\labels-sha256.txt`; the training identifiers must equal the D-02 split lists, giving the official 1,258/1,068 split.
 - **Inference:** `run_rtmpose_test.py` imports `load_model`, `infer_video` and `git_state` from `run_rtmpose.py` unchanged (same config and checkpoint, SHA-256 verified; flip test; FP32; one D-05 box per call; every frame). Each video is staged and then moved into place; restarts skip complete videos; a failed video is retried once, then the run stops.
 - **Preprocessing:** ground truth through `gt_preprocess.prepare_gt`; estimates through the frozen steps of `est_preprocess.prepare_estimated_from` (without only its training lock); `dataset.video_input`; the training class map. Tests check bit-identity with `dataset.build_inputs` on training videos.
-- **Outstanding analyses (not part of D-01 or the evaluator):** pose-estimation error analysis (protocol Section 5.4), per-joint pose-error analysis and H6, pending a separate methodological decision. The pose-error analyses need the test ground-truth joints and visibility (label files) and the raw RTMPose outputs (`poses\rtmpose_m\test`), both now available and hash-bound, but no model output; H6 also needs the per-class F1 of the final evaluation.
+- **Outstanding analyses (not part of D-01 or the evaluator):** pose-estimation error analysis (protocol Section 5.4), per-joint pose-error analysis and H6, pending a separate methodological decision. The pose-error analyses need the test ground-truth joints and visibility (label files) and the raw RTMPose outputs (`poses\rtmpose_m\test`), both now available and hash-bound, but no model output; H6 also needs the per-class F1 of the final evaluation. *(Release 1.0.2 note: completed after the final evaluation; see `docs/RESULTS.md`, Sections 5 and 6.)*
 
 ## Known behaviour
 

@@ -2,7 +2,9 @@
 
 This document covers Batch C: frame extraction, the D-01 frame checks, and the RTMPose-M inference pipeline. The protocol (`docs/RESEARCH_PROTOCOL.md`, now v0.16; Batch C was written under v0.12) is authoritative.
 
-**Status:**
+**Current status (note added in Release 1.0.2):** every stage below was later completed. RTMPose-M inference was run on the full training partition (1,258 videos). Under D-01, the test-partition frames were extracted and checked, and RTMPose-M inference was run on the 1,068 test videos with the same pipeline (see "D-01: test inputs" in `docs/RECOGNITION.md` and `configs/inputs/release1-test-cache.json`). The status list below is kept as it was written for Batch C.
+
+**Status when written (Batch C):**
 - training-partition frames are extracted and verified;
 - the five-video smoke test is complete;
 - **full training-partition inference has not been run** and needs separate approval;
@@ -39,7 +41,7 @@ C:\datasets\penn-action\
 | Overlays | main | `.venv\Scripts\python.exe -B scripts\make_overlays.py` |
 | Tests | main | `.venv\Scripts\python.exe -B -m unittest discover -s tests -v` |
 
-**Safety:** every script refuses to overwrite existing outputs. Test-partition frames can only be extracted or verified with an explicit `--allow-test`, which has not been used. `run_rtmpose.py` accepts training-partition videos only.
+**Safety:** every script refuses to overwrite existing outputs. Test-partition frames can only be extracted or verified with an explicit `--allow-test`, which had not been used when this document was written. `run_rtmpose.py` accepts training-partition videos only. *(Release 1.0.2 note: these scripts were later run with `--allow-test` for the D-01 test-input stage, and test inference was run by `scripts/run_rtmpose_test.py`.)*
 
 ## Inference settings (protocol D-03, D-04, D-05, D-34a, v0.12)
 

@@ -2,7 +2,7 @@
 
 A controlled empirical study of how pose-estimation error affects downstream skeleton-based human action recognition, using the Penn Action dataset and RTMPose-M. It proposes no new architecture.
 
-**Status: Release 1.0.1** (documentation update; code, data processing and results are unchanged from Release 1.0). The protocol (v0.16) was pre-specified and committed before the test evaluation, then followed through model selection, final training, a single frozen held-out evaluation and exploratory post-hoc analyses. Full write-up: [`docs/RESULTS.md`](docs/RESULTS.md). Protocol status and departures: [`docs/PROTOCOL_STATUS.md`](docs/PROTOCOL_STATUS.md).
+**Status: Release 1.0.2** (documentation update; code, data processing and results are unchanged from Release 1.0). The protocol (v0.16) was pre-specified and committed before the test evaluation, then followed through model selection, final training, a single frozen held-out evaluation and exploratory post-hoc analyses. Full write-up: [`docs/RESULTS.md`](docs/RESULTS.md). Protocol status and departures: [`docs/PROTOCOL_STATUS.md`](docs/PROTOCOL_STATUS.md).
 
 ## Research question
 
@@ -71,7 +71,7 @@ See [`docs/PUBLICATION.md`](docs/PUBLICATION.md) for dataset terms, third-party 
 
 ## Reproducing the study
 
-You need the Penn Action dataset (download from the [official page](https://dreamdragon.github.io/PennAction/)) placed under `C:\datasets\penn-action\`, and the RTMPose checkpoint identified by URL and SHA-256 in [`configs/pose/rtmpose_m.yaml`](configs/pose/rtmpose_m.yaml). Every step checks its inputs against committed hashes and refuses to overwrite outputs.
+You need the Penn Action dataset (download from the [official page](https://dreamdragon.github.io/PennAction/)) placed under `C:\datasets\penn-action\` (or in another folder named by the `PENN_ACTION_ROOT` environment variable), and the RTMPose checkpoint identified by URL and SHA-256 in [`configs/pose/rtmpose_m.yaml`](configs/pose/rtmpose_m.yaml). Every step checks its inputs against committed hashes and refuses to overwrite outputs.
 
 | Stage | Documentation | Main commands |
 |---|---|---|
@@ -101,7 +101,7 @@ Tests: `.venv\Scripts\python.exe -B -m unittest discover -s tests`. Tests that n
 
 ## Use of AI tools
 
-I used AI tools during this project. Claude (Anthropic) assisted with implementation, debugging and documentation. Claude also helped me examine methodological choices, give feedback and review the research. I directed the project, made the final research decisions, ran all experiments on my own PC and reviewed the outputs, supported by automated tests and checks developed with AI assistance. I take responsibility for the methodology, results and conclusions. References in the project history to an "independent methodological review" (protocol v0.2) and an "independent audit" (`docs/RECOGNITION.md`) mean my own review with AI-assisted feedback; there was no external human expert review.
+I used AI tools during this project. Claude (Anthropic) assisted with implementation, debugging and documentation, and Claude and ChatGPT (OpenAI) helped me examine methodological choices and review the research. I directed the project, made the final research decisions, ran all experiments on my own PC and reviewed the outputs, supported by automated tests and checks developed with AI assistance. I take responsibility for the methodology, results and conclusions. References in the project history to an "independent methodological review" (protocol v0.2) and an "independent audit" (`docs/RECOGNITION.md`) mean my own review with AI-assisted feedback; there was no external human expert review.
 
 ## Citation and acknowledgements
 

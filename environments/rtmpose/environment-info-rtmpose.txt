@@ -3,7 +3,7 @@ Recorded: 2026-11-25 (values below were read from the running environment)
 Environment path (outside this repository): C:\venvs\penn-action-rtmpose
 
 Operating system: Microsoft Windows 11 Home, version 10.0.26300 (build 26300), 64-bit
-Python: 3.11.9 (venv created from C:\Users\JaqSt\AppData\Local\Programs\Python\Python311)
+Python: 3.11.9 (venv created from C:\Users\<user>\AppData\Local\Programs\Python\Python311)
 pip: 24.0
 setuptools: 65.5.0
 

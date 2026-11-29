@@ -1,6 +1,6 @@
 # Results and discussion: Release 1.0
 
-**Revision:** Release 1.0.1 clarifies wording and adds two interpretive caveats and Section 8 (relation to prior work). No results have changed. Protocol status and departures: `docs/PROTOCOL_STATUS.md`.
+**Revision:** Release 1.0.1 clarifies wording and adds two interpretive caveats and Section 8 (relation to prior work); Release 1.0.2 adds links to the supporting tables and figures. No results have changed. Protocol status and departures: `docs/PROTOCOL_STATUS.md`.
 **Study:** Penn Action: Pose Estimation Robustness in Human Action Recognition
 **Protocol:** `docs/RESEARCH_PROTOCOL.md`, v0.16 (authoritative for every definition used here)
 **Final evaluation:** one frozen run (Batch E), bound by the [freeze record](https://github.com/JaqSteele/Penn-Action-Pose-Robustness/blob/e59f34e66d7b4b7fe240651274e61996542aad1b/configs/recognition/release1-final-freeze.json); aggregate record `configs/recognition/release1-final-evaluation.json`
@@ -57,6 +57,8 @@ This document separates two kinds of evidence. **Confirmatory results** (Section
   - C2 0.9479 (seeds 0.9334, 0.9420, 0.9681);
   - C3 0.9916 (seeds 0.9908, 0.9919, 0.9920).
 
+Table (Stage A model selection on C1 validation): `results/tables/release1_stage_a_c1_validation.csv`. Records: `configs/recognition/release1-selection.json`, `configs/recognition/release1-stage-a-c2.json`, `configs/recognition/release1-stage-a-c3.json`.
+
 ---
 
 ## 3. Confirmatory results (held-out test set, 1,068 videos)
@@ -71,6 +73,8 @@ This document separates two kinds of evidence. **Confirmatory results** (Section
 | C1 | accuracy | 0.9410 | 0.9260 | 0.9251 | 0.9307 | [0.9173, 0.9438] |
 | C2 | accuracy | 0.9616 | 0.9279 | 0.9522 | 0.9473 | [0.9360, 0.9579] |
 | C3 | accuracy | 0.9757 | 0.9710 | 0.9691 | 0.9719 | [0.9632, 0.9800] |
+
+Record: `configs/recognition/release1-final-evaluation.json`. Table (per-class F1 by seed, post hoc): `results/tables/posthoc_per_class_f1.csv`.
 
 ### 3.2 Planned comparisons (macro-F1)
 
@@ -120,6 +124,8 @@ Of the 915,576 ground-truth joint observations in the test inputs (12 joints × 
 
 That is 78,493 repaired points, in 518 partner-copied and 518 centre-fallback tracks. The validation subset is similar: 75.2% visible, 17.4% retained-invisible, 7.4% placeholders.
 
+Figure: `results/figures/posthoc_gt_composition_by_action_test.png`. Tables: `results/tables/posthoc_gt_composition_by_split.csv`, `results/tables/posthoc_gt_composition_by_action_test.csv`, `results/tables/posthoc_gt_composition_by_joint_test.csv`.
+
 ### 4.2 The estimator is not the source of the test–validation contrast
 
 At visible, non-placeholder joints, RTMPose-M accuracy is essentially the same on test and validation:
@@ -137,6 +143,8 @@ The contrast between validation (C1 above C2) and test (C2 above C1) therefore d
 | No placeholder repair | 754 | 0.9328 | 0.9686 | 0.9770 |
 
 Accuracies are means over seeds. Videos with centre-fallback tracks favour **C1**, not C2. The reversal is concentrated in videos without placeholder repairs.
+
+Table (test and validation strata): `results/tables/posthoc_c1_c2_by_gt_stratum.csv`.
 
 ### 4.4 Retained-invisible coordinates
 
@@ -168,6 +176,8 @@ None of these distant coordinates lie outside the image. **Test videos with a hi
 
   All are seed-consistent except strum guitar.
 - **Validation contrast:** validation per-class differences rest on 6–20 videos per class. Its two largest positive values come from 7 and 6 videos respectively: strum guitar +0.235 and jump rope +0.113.
+
+Figure: `results/figures/posthoc_per_class_c1_minus_c2.png`. Tables: `results/tables/posthoc_input_discrepancy_by_gt_category.csv`, `results/tables/posthoc_invisible_by_split.csv`, `results/tables/posthoc_invisible_test_strata.csv`, `results/tables/posthoc_invisible_by_action.csv`, `results/tables/posthoc_per_class_f1.csv`.
 
 ### 4.5 Interpretation and limits
 
